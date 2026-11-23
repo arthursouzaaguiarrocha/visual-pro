@@ -127,32 +127,27 @@ if (!empty($orcamento['imagem_path'])) {
         }
     }
 }
-// Logo em PNG para maior compatibilidade com o Dompdf.
+// Logo (PNG/JPG) — mesma busca usada no sistema; o Dompdf não lê SVG/WebP.
 $logoHtml = '';
-$logoCandidates = [
-    dirname(__DIR__, 2) . '/public/assets/logo-visual.png',
-    dirname(__DIR__, 2) . '/src/views/logo-visual.png',
-    dirname(__DIR__, 2) . '/assets/logo-visual.png',
-];
-foreach ($logoCandidates as $logoFile) {
-    if (is_file($logoFile) && is_readable($logoFile)) {
-        $logoData = file_get_contents($logoFile);
-        if ($logoData !== false) {
-            $logoHtml = '<img class="logo-pdf" src="data:image/png;base64,'
-                . base64_encode($logoData) . '" alt="Visual Pro">';
-            break;
-        }
+require_once __DIR__ . '/../views/logo.php';
+$logoInfo = logo_find(true);
+if ($logoInfo !== null) {
+    $logoData = file_get_contents($logoInfo['path']);
+    if ($logoData !== false) {
+        $logoHtml = '<img class="logo-pdf" src="data:' . $logoInfo['mime'] . ';base64,'
+            . base64_encode($logoData) . '" alt="Visual Pro">';
     }
 }
 
 // Dados da empresa (ajuste conforme necessário)
 $empresa = [
     'razao' => 'Visual Digital Comunicação Visual',
-    'cnpj' => '08.850.185/0001-35',
-    'endereco' => 'Rua 04, nº1246 - centro',
-    'cidade' => 'Formoso do Araguaia - TO / CEP: 77470-000',
-    'telefone' => '(63) 98402-1062',
-    'email' => 'visualformoso01@gmail.com',
+    'cnpj' => '00.000.000/0001-00',
+    'endereco' => 'Rua Exemplo, 100 — Centro',
+    'cidade' => 'Sua Cidade / UF — CEP 00000-000',
+    'telefone' => '(00) 0000-0000',
+    'email' => 'contato@visualdigital.com.br',
+    'site' => 'www.visualdigital.com.br',
 ];
 
 $html = '<!doctype html><html lang="pt-br"><head><meta charset="utf-8"><style>

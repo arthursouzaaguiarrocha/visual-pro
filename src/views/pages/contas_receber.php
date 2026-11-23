@@ -123,19 +123,19 @@
                                     <td><?= date('d/m/Y', strtotime($r['data_vencimento'])) ?><?php if ($vencido): ?><br><span class="badge text-bg-danger">vencida</span><?php endif ?></td>
                                     <td><span class="badge text-bg-<?= $badge ?>"><?= ucfirst($r['status']) ?></span></td>
                                     <td>
-                                        <?php if ($r['status'] === 'pendente' && (float)$r['valor_pago'] == 0.0): ?><button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-bs-toggle="modal" data-bs-target="#editarReceber<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
+                                        <?php if ($r['status'] === 'pendente' && (float)$r['valor_pago'] == 0.0): ?><button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-open="#editarReceber<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
                                             <form method="post" class="d-inline" onsubmit="return confirm('Cancelar esta conta?')"><input type="hidden" name="action" value="conta_receber_delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir / cancelar" aria-label="Excluir / cancelar"><i class="bi bi-trash"></i></button></form>
                                             <div class="modal fade" id="editarReceber<?= (int)$r['id'] ?>" tabindex="-1">
                                                 <div class="modal-dialog modal-dialog-centered">
                                                     <div class="modal-content">
                                                         <form method="post">
                                                             <div class="modal-header">
-                                                                <h5 class="modal-title">Editar conta a receber</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                                <h5 class="modal-title">Editar conta a receber</h5><button type="button" class="btn-close" data-close></button>
                                                             </div>
                                                             <div class="modal-body"><input type="hidden" name="action" value="conta_receber_update"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><label class="form-label">Cliente</label><select class="form-select mb-2" name="cliente_id">
                                                                     <option value="">Sem cliente</option><?php foreach ($clientes as $cl): ?><option value="<?= (int)$cl['id'] ?>" <?= (int)($r['cliente_id'] ?? 0) === (int)$cl['id'] ? 'selected' : '' ?>><?= e($cl['nome']) ?></option><?php endforeach ?>
                                                                 </select><label class="form-label">Descrição</label><input class="form-control mb-2" name="descricao" value="<?= e($r['descricao']) ?>" required><label class="form-label">Valor</label><input class="form-control mb-2" name="valor" type="number" min="0.01" step="0.01" value="<?= e($r['valor']) ?>" required><label class="form-label">Emissão</label><input class="form-control mb-2" name="data_emissao" type="date" value="<?= e($r['data_emissao']) ?>" required><label class="form-label">Vencimento</label><input class="form-control mb-2" name="data_vencimento" type="date" value="<?= e($r['data_vencimento']) ?>" required><label class="form-label">Observações</label><textarea class="form-control" name="observacoes"><?= e($r['observacoes'] ?? '') ?></textarea></div>
-                                                            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button><button class="btn btn-success">Salvar</button></div>
+                                                            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Fechar</button><button class="btn btn-success">Salvar</button></div>
                                                         </form>
                                                     </div>
                                                 </div>

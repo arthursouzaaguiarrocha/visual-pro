@@ -11,7 +11,7 @@ $produtosOrc = $produtosOrc ?? [];
 <div class="panel mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <h5 class="fw-bold mb-0">Cadastrar cliente rapidamente</h5>
-        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#novoClienteRapido">Mostrar / ocultar</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle="#novoClienteRapido">Mostrar / ocultar</button>
     </div>
     <div class="collapse" id="novoClienteRapido">
         <form method="post" class="row g-3">
@@ -195,8 +195,7 @@ $produtosOrc = $produtosOrc ?? [];
                             <?php if (!empty($r['imagem_path'])): ?>
                                 <button type="button" class="btn p-0 border-0"
                                     data-art-src="<?= e(public_url($r['imagem_path'])) ?>"
-                                    data-art-title="Arte do orçamento #<?= (int)$r['id'] ?>"
-                                    data-bs-toggle="modal" data-bs-target="#modalArte">
+                                    data-art-title="Arte do orçamento #<?= (int)$r['id'] ?>" data-open="#modalArte">
                                     <img class="art-thumb" src="<?= e(public_url($r['imagem_path'])) ?>" alt="Arte #<?= (int)$r['id'] ?>" loading="lazy">
                                 </button>
                             <?php else: ?>
@@ -217,8 +216,7 @@ $produtosOrc = $produtosOrc ?? [];
                             <div class="d-flex flex-wrap gap-1 align-items-center">
                                 <button type="button" class="btn btn-sm btn-outline-primary btn-icon btn-pdf"
                                     title="Visualizar PDF"
-                                    data-pdf-id="<?= (int)$r['id'] ?>"
-                                    data-bs-toggle="modal" data-bs-target="#modalPdf">
+                                    data-pdf-id="<?= (int)$r['id'] ?>" data-open="#modalPdf">
                                     <i class="bi bi-file-pdf"></i>
                                 </button>
 
@@ -268,7 +266,7 @@ $produtosOrc = $produtosOrc ?? [];
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="modalArteTitulo">Arte do serviço</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <button type="button" class="btn-close" data-close aria-label="Fechar"></button>
             </div>
             <div class="modal-body text-center">
                 <img id="modalArteImg" class="art-preview" src="" alt="Prévia ampliada da arte">
@@ -696,7 +694,7 @@ $produtosOrc = $produtosOrc ?? [];
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="modalPdfTitulo">Pré-visualização do orçamento</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <button type="button" class="btn-close" data-close aria-label="Fechar"></button>
             </div>
             <div class="modal-body p-0">
                 <iframe id="pdfFrame" title="Pré-visualização do PDF" style="width:100%;height:72vh;border:0;background:var(--surface-2)"></iframe>
@@ -726,6 +724,6 @@ $produtosOrc = $produtosOrc ?? [];
             });
         });
         // libera memória ao fechar
-        modal.addEventListener('hidden.bs.modal', () => { frame.src = 'about:blank'; });
+        modal.addEventListener('modal:hidden', () => { frame.src = 'about:blank'; });
     })();
 </script>

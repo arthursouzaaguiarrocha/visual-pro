@@ -41,7 +41,7 @@
                                     <td><?= money($r['valor']) ?></td>
                                     <td><?= e($r['usuario'] ?? '—') ?></td>
                                     <td class="col-acoes">
-                                        <div class="acoes"><button class="btn btn-sm btn-outline-primary btn-icon" data-bs-toggle="modal" data-bs-target="#editarCaixa<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
+                                        <div class="acoes"><button class="btn btn-sm btn-outline-primary btn-icon" data-open="#editarCaixa<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
                                             <form method="post" onsubmit="return confirm('Excluir esta movimentação?')"><input type="hidden" name="action" value="caixa_delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir" aria-label="Excluir"><i class="bi bi-trash"></i></button></form>
                                         </div>
                                     </td>
@@ -51,13 +51,13 @@
                                         <div class="modal-content">
                                             <form method="post">
                                                 <div class="modal-header">
-                                                    <h5 class="modal-title">Editar movimentação</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    <h5 class="modal-title">Editar movimentação</h5><button type="button" class="btn-close" data-close></button>
                                                 </div>
                                                 <div class="modal-body"><input type="hidden" name="action" value="caixa_save"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><label class="form-label">Tipo</label><select class="form-select mb-2" name="tipo">
                                                         <option value="entrada" <?= $r['tipo'] === 'entrada' ? 'selected' : '' ?>>Entrada</option>
                                                         <option value="saida" <?= $r['tipo'] === 'saida' ? 'selected' : '' ?>>Saída</option>
                                                     </select><label class="form-label">Descrição</label><input class="form-control mb-2" name="descricao" value="<?= e($r['descricao']) ?>" required><label class="form-label">Categoria</label><input class="form-control mb-2" name="categoria" value="<?= e($r['categoria']) ?>"><label class="form-label">Valor</label><input class="form-control mb-2" type="number" min="0.01" step="0.01" name="valor" value="<?= e($r['valor']) ?>" required><label class="form-label">Data</label><input class="form-control" type="date" name="data_movimento" value="<?= e($r['data_movimento']) ?>" required></div>
-                                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button><button class="btn btn-success">Salvar</button></div>
+                                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Fechar</button><button class="btn btn-success">Salvar</button></div>
                                             </form>
                                         </div>
                                     </div>

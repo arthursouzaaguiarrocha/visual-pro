@@ -8,8 +8,7 @@
     <link rel="icon" href="<?= e(logo_src()) ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         <?php
@@ -23,9 +22,13 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         if (window.Chart) {
-            Chart.defaults.font.family = "Inter, system-ui, sans-serif";
-            Chart.defaults.color = "#6c7390";
-            Chart.defaults.borderColor = "#e7e9f1";
+            Chart.defaults.font.family = "'Hanken Grotesk', system-ui, sans-serif";
+            Chart.defaults.font.size = 12.5;
+            Chart.defaults.color = "#646b8a";
+            Chart.defaults.borderColor = "#e8ebf3";
+            Chart.defaults.plugins.legend.labels.usePointStyle = true;
+            Chart.defaults.plugins.legend.labels.boxWidth = 8;
+            Chart.defaults.plugins.legend.labels.padding = 16;
         }
     </script>
 </head>
@@ -114,4 +117,4 @@
                 <h2 class="mt-1"><?= e($title) ?></h2>
             </div>
             <div class="today"><i class="bi bi-calendar3"></i><?= date('d/m/Y') ?></div>
-        </div><?php if ($flash): ?><div class="alert alert-<?= e($flash['type']) ?> alert-dismissible fade show"><?= e($flash['msg']) ?><button class="btn-close" data-bs-dismiss="alert"></button></div><?php endif ?>
+        </div><?php if ($flash): ?><div class="alert alert-<?= e($flash['type']) ?> alert-dismissible fade show"><?= e($flash['msg']) ?><button class="btn-close" data-dismiss-alert></button></div><?php endif ?>

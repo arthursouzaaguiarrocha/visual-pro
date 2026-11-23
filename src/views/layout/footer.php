@@ -17,7 +17,7 @@
                 label.className = 'module-search-wrap';
                 const icon = document.createElement('span');
                 icon.className = 'search-icon';
-                icon.textContent = '⌕';
+                icon.innerHTML = '<i class="bi bi-search" aria-hidden="true"></i>';
                 const input = document.createElement('input');
                 input.type = 'search';
                 input.className = 'form-control module-search';
@@ -133,7 +133,15 @@
         })();
     </script>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        <?php
+        // JS da interface embutido no HTML (modais, recolher, alertas): sem dependências externas.
+        $__js = __DIR__ . '/../ui.js';
+        if (is_file($__js)) {
+            readfile($__js);
+        }
+        ?>
+    </script>
 
     <script>
         (function() {

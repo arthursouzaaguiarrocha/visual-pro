@@ -38,8 +38,7 @@
                         <td><span class="badge text-bg-<?= $r['ativo'] ? 'success' : 'secondary' ?>"><?= $r['ativo'] ? 'Ativo' : 'Inativo' ?></span></td>
                         <td>
                             <div class="d-flex gap-1 align-items-center">
-                                <button type="button" class="btn btn-sm btn-outline-primary btn-icon" title="Editar / redefinir senha"
-                                    data-bs-toggle="modal" data-bs-target="#modalUser<?= (int)$r['id'] ?>">
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-icon" title="Editar / redefinir senha" data-open="#modalUser<?= (int)$r['id'] ?>">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
                                 <?php if ((int)$r['id'] !== $meuId): ?>
@@ -68,7 +67,7 @@
                 <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                 <div class="modal-header">
                     <h5 class="modal-title">Editar usuário</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    <button type="button" class="btn-close" data-close aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
@@ -93,7 +92,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary" data-close>Cancelar</button>
                     <button class="btn btn-success">Salvar</button>
                 </div>
             </form>

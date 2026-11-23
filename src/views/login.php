@@ -12,7 +12,7 @@ if ($page === 'login') { ?>
     <link rel="icon" href="<?= e(logo_src()) ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --brand: #3e4095;
@@ -20,10 +20,15 @@ if ($page === 'login') { ?>
             --brand-700: #2a2c68;
             --accent: #00afef;
             --red: #e11d2e;
-            --ink: #151834;
-            --text: #2a2f4a;
-            --muted: #6c7390;
-            --line: #d6d9e5;
+            --night: #15173f;
+            --night-2: #1e2155;
+            --ink: #14173a;
+            --text: #2b304d;
+            --muted: #646b8a;
+            --line: #d1d5e4;
+            --font-display: 'Bricolage Grotesque', 'Hanken Grotesk', system-ui, sans-serif;
+            --font-body: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            --cmyk: linear-gradient(90deg, #00afef 0 25%, #ec008c 25% 50%, #ffd400 50% 75%, #b9bfd6 75% 100%);
         }
 
         * { box-sizing: border-box; }
@@ -32,7 +37,7 @@ if ($page === 'login') { ?>
 
         body {
             margin: 0;
-            font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+            font-family: var(--font-body);
             color: var(--text);
             background: #fff;
             -webkit-font-smoothing: antialiased;
@@ -40,7 +45,7 @@ if ($page === 'login') { ?>
 
         .split {
             display: grid;
-            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
             min-height: 100%;
         }
 
@@ -50,106 +55,119 @@ if ($page === 'login') { ?>
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 48px 56px;
+            padding: 56px 64px 48px;
             color: #fff;
             overflow: hidden;
-            background:
-                radial-gradient(60% 50% at 100% 0%, rgba(0, 175, 239, .35), transparent 60%),
-                radial-gradient(50% 40% at 0% 100%, rgba(225, 29, 46, .28), transparent 60%),
-                linear-gradient(160deg, #3e4095 0%, #2a2c68 55%, #1c1e4a 100%);
+            background: linear-gradient(165deg, var(--night-2) 0%, var(--night) 55%, #0f1131 100%);
         }
 
-        .showcase::before {
+        /* barra de cores das provas de impressão: a assinatura do sistema */
+        .showcase::after {
             content: '';
             position: absolute;
-            inset: 0;
-            background-image: radial-gradient(rgba(255, 255, 255, .14) 1px, transparent 1px);
-            background-size: 22px 22px;
-            mask-image: linear-gradient(135deg, transparent 20%, #000 80%);
-            -webkit-mask-image: linear-gradient(135deg, transparent 20%, #000 80%);
+            top: 0; left: 0; right: 0;
+            height: 8px;
+            background: var(--cmyk);
+        }
+
+        /* marca de registro (alvo de alinhamento das gráficas) */
+        .showcase > .regmark {
+            position: absolute;
+            right: -120px;
+            bottom: -120px;
+            width: 460px;
+            height: 460px;
+            color: rgba(255, 255, 255, .11);
             pointer-events: none;
         }
 
         .showcase > * { position: relative; }
 
-        .showcase .logo { width: 190px; height: auto; display: block; }
+        /* a logo tem fundo branco: vira uma etiqueta */
+        .showcase .logo {
+            display: block;
+            width: 210px;
+            height: auto;
+            padding: 10px 18px;
+            background: #fff;
+            border-radius: 14px;
+        }
 
         .showcase h1 {
-            margin: 0 0 14px;
-            max-width: 440px;
-            font-size: clamp(1.9rem, 3vw, 2.6rem);
+            margin: 0 0 16px;
+            max-width: 500px;
+            font-family: var(--font-display);
+            font-size: clamp(2.2rem, 3.6vw, 3.2rem);
             font-weight: 800;
-            line-height: 1.12;
-            letter-spacing: -.035em;
+            line-height: 1.04;
+            letter-spacing: -.04em;
         }
-        .showcase h1 em { font-style: normal; color: var(--accent); }
 
-        .showcase p.lead { margin: 0 0 32px; max-width: 420px; color: rgba(255, 255, 255, .78); font-size: 1rem; line-height: 1.6; }
+        .showcase p.lead { margin: 0 0 36px; max-width: 440px; color: rgba(255, 255, 255, .78); font-size: 1.05rem; line-height: 1.6; }
 
-        .features { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-        .features li { display: flex; align-items: center; gap: 12px; font-size: .92rem; color: rgba(255, 255, 255, .9); }
-        .features .ico {
-            flex: none;
-            display: grid;
-            place-items: center;
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, .12);
-            border: 1px solid rgba(255, 255, 255, .18);
+        .features { max-width: 460px; margin: 0; padding: 0; list-style: none; }
+        .features li {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 0;
+            border-top: 1px solid rgba(255, 255, 255, .13);
+            font-size: .95rem;
+            color: rgba(255, 255, 255, .92);
         }
-        .features svg { width: 17px; height: 17px; }
+        .features .ico { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: var(--accent); }
+        .features svg { width: 21px; height: 21px; }
 
-        .showcase .copy { font-size: .78rem; color: rgba(255, 255, 255, .55); }
+        .showcase .copy { font-size: .8rem; color: rgba(255, 255, 255, .55); }
 
         /* ---- formulário ---- */
         .pane {
             display: grid;
             place-items: center;
             padding: 32px 24px;
-            background: #fafbfd;
+            background: #fff;
         }
 
         .login { width: min(400px, 100%); }
 
         .login .mobile-logo { display: none; width: 150px; margin: 0 auto 28px; }
 
-        .login h2 { margin: 0 0 6px; font-size: 1.65rem; font-weight: 750; letter-spacing: -.03em; color: var(--ink); }
-        .login .sub { margin: 0 0 28px; color: var(--muted); font-size: .94rem; }
+        .login h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 2rem; font-weight: 800; letter-spacing: -.04em; color: var(--ink); }
+        .login .sub { margin: 0 0 30px; color: var(--muted); font-size: 1rem; }
 
         .field { margin-bottom: 18px; }
-        .field label { display: block; margin-bottom: 7px; font-size: .82rem; font-weight: 650; color: #3b4162; }
+        .field label { display: block; margin-bottom: 7px; font-size: .86rem; font-weight: 650; color: #3a4062; }
 
         .control { position: relative; }
         .control .lead-ico {
             position: absolute;
-            left: 14px;
+            left: 15px;
             top: 50%;
             width: 18px;
             height: 18px;
             transform: translateY(-50%);
-            color: #9aa0b8;
+            color: #8e95b2;
             pointer-events: none;
         }
         .control input {
             width: 100%;
-            height: 50px;
-            padding: 0 44px 0 44px;
+            height: 52px;
+            padding: 0 46px 0 45px;
             border: 1px solid var(--line);
-            border-radius: 12px;
-            background: #fff;
+            border-radius: 11px;
+            background: #f7f8fc;
             color: var(--ink);
             font: inherit;
             outline: none;
-            transition: border-color .15s, box-shadow .15s;
+            transition: border-color .15s, box-shadow .15s, background .15s;
         }
-        .control input::placeholder { color: #a3a8bf; }
-        .control input:hover { border-color: #b9bed3; }
-        .control input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(62, 64, 149, .14); }
+        .control input::placeholder { color: #a0a6bf; }
+        .control input:hover { border-color: #b4bad2; }
+        .control input:focus { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 4px rgba(62, 64, 149, .15); }
 
         .toggle-pass {
             position: absolute;
-            right: 6px;
+            right: 7px;
             top: 50%;
             display: grid;
             place-items: center;
@@ -159,42 +177,32 @@ if ($page === 'login') { ?>
             border: 0;
             border-radius: 9px;
             background: transparent;
-            color: #9aa0b8;
+            color: #8e95b2;
             cursor: pointer;
         }
-        .toggle-pass:hover { background: #f0f1fa; color: var(--brand); }
+        .toggle-pass:hover { background: #eceef8; color: var(--brand); }
         .toggle-pass svg { width: 18px; height: 18px; }
 
         .btn-login {
             width: 100%;
-            height: 52px;
-            margin-top: 6px;
+            height: 54px;
+            margin-top: 8px;
             border: 0;
-            border-radius: 12px;
+            border-radius: 11px;
             background: var(--brand);
             color: #fff;
             font: inherit;
-            font-weight: 650;
-            font-size: .96rem;
+            font-weight: 700;
+            font-size: 1rem;
             cursor: pointer;
-            box-shadow: 0 1px 2px rgba(42, 44, 104, .3), 0 10px 24px rgba(62, 64, 149, .28);
-            transition: background .15s, transform .1s, box-shadow .15s;
+            box-shadow: 0 1px 2px rgba(42, 44, 104, .3), inset 0 1px 0 rgba(255, 255, 255, .14);
+            transition: background .15s, transform .1s;
         }
-        .btn-login:hover { background: var(--brand-600); box-shadow: 0 1px 2px rgba(42, 44, 104, .3), 0 14px 28px rgba(62, 64, 149, .34); }
-        .btn-login:active { transform: translateY(1px); }
+        .btn-login:hover { background: var(--brand-600); }
+        .btn-login:active { background: var(--brand-700); transform: translateY(1px); }
         .btn-login:focus-visible, .toggle-pass:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        .login-footer { margin-top: 28px; text-align: center; font-size: .78rem; color: var(--muted); }
-        .login-footer::before {
-            content: '';
-            display: inline-block;
-            width: 6px;
-            height: 6px;
-            margin-right: 7px;
-            vertical-align: middle;
-            border-radius: 50%;
-            background: var(--red);
-        }
+        .login-footer { margin-top: 30px; text-align: center; font-size: .8rem; color: var(--muted); }
 
         /* alertas */
         .alert {
@@ -202,13 +210,13 @@ if ($page === 'login') { ?>
             margin: 0 0 20px;
             padding: 12px 40px 12px 14px;
             border: 1px solid transparent;
-            border-radius: 12px;
-            font-size: .88rem;
+            border-radius: 11px;
+            font-size: .9rem;
         }
         .alert-danger { background: #fdecee; color: #b3202f; border-color: #f4c2c8; }
         .alert-success { background: #e8f8ef; color: #0b7a3b; border-color: #bfe9cf; }
-        .alert-warning { background: #fff6e0; color: #9a6204; border-color: #f5dba4; }
-        .alert-info { background: #e6f7fe; color: #0376a3; border-color: #b4e3f8; }
+        .alert-warning { background: #fff6e0; color: #8f5b03; border-color: #f5dba4; }
+        .alert-info { background: #e6f7fe; color: #036a93; border-color: #b4e3f8; }
         .btn-close {
             position: absolute;
             right: 10px;
@@ -229,6 +237,13 @@ if ($page === 'login') { ?>
             .showcase { display: none; }
             .login .mobile-logo { display: block; }
             .pane { align-items: start; padding-top: 56px; }
+            .pane::before {
+                content: '';
+                position: fixed;
+                top: 0; left: 0; right: 0;
+                height: 6px;
+                background: var(--cmyk);
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -240,10 +255,15 @@ if ($page === 'login') { ?>
 <body>
     <div class="split">
         <aside class="showcase" aria-hidden="true">
+            <svg class="regmark" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="100" cy="100" r="46"/>
+                <circle cx="100" cy="100" r="74"/>
+                <path d="M100 6v188M6 100h188"/>
+            </svg>
             <img class="logo" src="<?= e(logo_src()) ?>" alt="">
 
             <div>
-                <h1>Do orçamento à entrega, <em>tudo num só lugar.</em></h1>
+                <h1>Do orçamento à entrega, tudo num só lugar.</h1>
                 <p class="lead">Gestão completa para comunicação visual: orçamentos com arte, produção, financeiro e caixa.</p>
                 <ul class="features">
                     <li>
@@ -273,7 +293,7 @@ if ($page === 'login') { ?>
                 <?php if ($flash): ?>
                     <div class="alert alert-<?= e($flash['type']) ?>" role="alert">
                         <?= e($flash['msg']) ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                        <button type="button" class="btn-close" data-dismiss-alert aria-label="Fechar"></button>
                     </div>
                 <?php endif; ?>
 
@@ -309,7 +329,7 @@ if ($page === 'login') { ?>
 
     <script>
         document.addEventListener('click', function (e) {
-            var b = e.target.closest('[data-bs-dismiss="alert"]');
+            var b = e.target.closest('[data-dismiss-alert]');
             if (b) { var a = b.closest('.alert'); if (a) a.remove(); }
         });
         (function () {

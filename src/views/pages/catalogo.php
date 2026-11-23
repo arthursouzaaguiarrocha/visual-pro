@@ -32,7 +32,7 @@
                                     <td><?= money($r['preco']) ?></td>
                                     <td><span class="badge text-bg-<?= (isset($r['ativo']) && !$r['ativo']) ? 'secondary' : 'success' ?>"><?= (isset($r['ativo']) && !$r['ativo']) ? 'Inativo' : 'Ativo' ?></span></td>
                                     <td class="col-acoes">
-                                        <div class="acoes"><button class="btn btn-sm btn-outline-primary btn-icon" data-bs-toggle="modal" data-bs-target="#editarItem<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
+                                        <div class="acoes"><button class="btn btn-sm btn-outline-primary btn-icon" data-open="#editarItem<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
                                             <form method="post" onsubmit="return confirm('Excluir/desativar este registro?')"><input type="hidden" name="action" value="<?= $page === 'produtos' ? 'produto_delete' : 'servico_delete' ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir" aria-label="Excluir"><i class="bi bi-trash"></i></button></form>
                                         </div>
                                     </td>
@@ -42,10 +42,10 @@
                                         <div class="modal-content">
                                             <form method="post">
                                                 <div class="modal-header">
-                                                    <h5 class="modal-title">Editar <?= $page === 'produtos' ? 'produto' : 'serviço' ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    <h5 class="modal-title">Editar <?= $page === 'produtos' ? 'produto' : 'serviço' ?></h5><button type="button" class="btn-close" data-close></button>
                                                 </div>
                                                 <div class="modal-body"><input type="hidden" name="action" value="<?= $page === 'produtos' ? 'produto_save' : 'servico_save' ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><label class="form-label">Nome</label><input class="form-control mb-2" name="nome" value="<?= e($r['nome']) ?>" required><label class="form-label">Unidade</label><select class="form-select mb-2" name="unidade"><?php foreach (($page === 'produtos' ? ['m2' => 'Metro quadrado (m²)', 'metro_linear' => 'Metro linear', 'unidade' => 'Unidade'] : ['fixo' => 'Valor fixo', 'm2' => 'Metro quadrado (m²)', 'metro_linear' => 'Metro linear', 'unidade' => 'Unidade']) as $k => $v): ?><option value="<?= $k ?>" <?= $r['unidade'] === $k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach ?></select><?php if ($page === 'produtos'): ?><label class="form-label">Categoria</label><select class="form-select mb-2" name="categoria"><?php foreach (['banner', 'adesivo', 'placa', 'fachada', 'lona', 'outro'] as $cat): ?><option value="<?= $cat ?>" <?= $r['categoria'] === $cat ? 'selected' : '' ?>><?= ucfirst($cat) ?></option><?php endforeach ?></select><?php endif ?><label class="form-label">Preço (R$)</label><input class="form-control" type="number" min="0" step="0.01" name="preco" value="<?= e($r['preco']) ?>" required></div>
-                                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button><button class="btn btn-success">Salvar alterações</button></div>
+                                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Fechar</button><button class="btn btn-success">Salvar alterações</button></div>
                                             </form>
                                         </div>
                                     </div>

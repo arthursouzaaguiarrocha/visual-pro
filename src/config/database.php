@@ -10,9 +10,9 @@ class Database
 {
     public static function connection(): PDO
     {
-        $host   = getenv('DB_HOST') ?: '';
-        $dbname = getenv('DB_NAME') ?: '';
-        $user   = getenv('DB_USER') ?: '';
+        $host   = getenv('DB_HOST') ?: '127.0.0.1';
+        $dbname = getenv('DB_NAME') ?: 'visual';
+        $user   = getenv('DB_USER') ?: 'root';
         $pass   = getenv('DB_PASS') ?: '';
 
         return new PDO(

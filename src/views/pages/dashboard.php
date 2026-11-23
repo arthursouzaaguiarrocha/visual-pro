@@ -1,5 +1,5 @@
-<?php if (can(['admin'])): ?><div class="row g-3 mb-4"><?php foreach ([['Clientes', $stats['clientes'], 'Cadastros no sistema'], ['Orçamentos', $stats['orcamentos'], 'Todos os criados'], ['Aprovados', $stats['aprovados'], money($stats['totalaprov']) . ' aprovados'], ['Pendentes', $stats['pendentes'], 'Aguardando resposta'], ['Entradas do mês', money($stats['entradas']), 'Caixa no mês atual'], ['Saídas do mês', money($stats['saidas']), 'Caixa no mês atual'], ['A receber', money($stats['receber_aberto'] ?? 0), 'Vencido: ' . money($stats['receber_vencido'] ?? 0)], ['A pagar', money($stats['pagar_aberto'] ?? 0), 'Vencido: ' . money($stats['pagar_vencido'] ?? 0)]] as $st): ?><div class="col-6 col-xl-3">
-                            <div class="stat h-100">
+<?php if (can(['admin'])): ?><div class="row g-3 mb-4"><?php foreach ([['Clientes', $stats['clientes'], 'Cadastros no sistema'], ['Orçamentos', $stats['orcamentos'], 'Todos os criados'], ['Aprovados', $stats['aprovados'], money($stats['totalaprov']) . ' aprovados'], ['Pendentes', $stats['pendentes'], 'Aguardando resposta'], ['Entradas do mês', money($stats['entradas']), 'Caixa no mês atual', 'in'], ['Saídas do mês', money($stats['saidas']), 'Caixa no mês atual', 'out'], ['A receber', money($stats['receber_aberto'] ?? 0), 'Vencido: ' . money($stats['receber_vencido'] ?? 0), 'receber'], ['A pagar', money($stats['pagar_aberto'] ?? 0), 'Vencido: ' . money($stats['pagar_vencido'] ?? 0), 'pagar']] as $st): ?><div class="col-6 col-xl-3">
+                            <div class="stat h-100 tone-<?= e($st[3] ?? 'brand') ?>">
                                 <div class="label"><?= e($st[0]) ?></div>
                                 <div class="value"><?= e($st[1]) ?></div>
                                 <div class="hint"><?= e($st[2]) ?></div>
@@ -28,6 +28,8 @@
                                 label: 'Orçamentos',
                                 data: <?= json_encode(array_map('intval', array_column($chart, 'qtd'))) ?>,
                                 backgroundColor: '#00AFEF',
+                                borderRadius: 6,
+                                maxBarThickness: 38,
                                 yAxisID: 'y'
                             }, {
                                 label: 'Valor aprovado (R$)',
@@ -35,6 +37,9 @@
                                 type: 'line',
                                 borderColor: '#3E4095',
                                 backgroundColor: '#3E4095',
+                                pointRadius: 4,
+                                pointBorderWidth: 2,
+                                pointBorderColor: '#fff',
                                 yAxisID: 'y1',
                                 tension: .3
                             }]
@@ -61,8 +66,9 @@
                             labels: ['Aprovados', 'Pendentes', 'Outros'],
                             datasets: [{
                                 data: [<?= $stats['aprovados'] ?>, <?= $stats['pendentes'] ?>, <?= max(0, $stats['orcamentos'] - $stats['aprovados'] - $stats['pendentes']) ?>],
-                                backgroundColor: ['#00AFEF', '#3E4095', '#e62129'],
-                                borderWidth: 0
+                                backgroundColor: ['#12a150', '#f2a900', '#c5cadc'],
+                                borderWidth: 3,
+                                borderColor: '#ffffff'
                             }]
                         },
                         options: {

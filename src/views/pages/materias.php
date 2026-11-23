@@ -65,7 +65,7 @@
                                     <td><?= (int)$m['ativo'] ? '<span class="badge text-bg-success">Ativa</span>' : '<span class="badge text-bg-secondary">Inativa</span>' ?></td>
                                     <td class="col-acoes">
                                         <div class="acoes">
-                                            <button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-bs-toggle="modal" data-bs-target="#editMat<?= (int)$m['id'] ?>"><i class="bi bi-pencil-square"></i></button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-open="#editMat<?= (int)$m['id'] ?>"><i class="bi bi-pencil-square"></i></button>
                                             <?php if ((int)$m['ativo']): ?>
                                                 <form method="post" onsubmit="return confirm('Desativar esta matéria? Ela não será apagada.')"><input type="hidden" name="action" value="materia_delete"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><button class="btn btn-sm btn-outline-danger btn-icon" title="Desativar"><i class="bi bi-pause-circle"></i></button></form>
                                             <?php else: ?>
@@ -79,7 +79,7 @@
                                         <div class="modal-content">
                                             <form method="post">
                                                 <div class="modal-header">
-                                                    <h5 class="modal-title">Editar matéria</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    <h5 class="modal-title">Editar matéria</h5><button type="button" class="btn-close" data-close></button>
                                                 </div>
                                                 <div class="modal-body">
                                                     <input type="hidden" name="action" value="materia_save"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
@@ -88,7 +88,7 @@
                                                     <select class="form-select mb-2" name="unidade"><?php foreach ($unMat as $k => $v): ?><option value="<?= $k ?>" <?= $m['unidade'] === $k ? 'selected' : '' ?>><?= e($v) ?></option><?php endforeach ?></select>
                                                     <label class="form-label">Custo (R$)</label><input class="form-control" type="number" min="0" step="0.0001" name="custo" value="<?= e($m['custo']) ?>" required>
                                                 </div>
-                                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button><button class="btn btn-success">Salvar</button></div>
+                                                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Fechar</button><button class="btn btn-success">Salvar</button></div>
                                             </form>
                                         </div>
                                     </div>
@@ -192,7 +192,7 @@
                                     <td class="col-acoes">
                                         <div class="acoes">
                                             <?php if ((int)$c['ativo']): ?>
-                                                <button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-bs-toggle="modal" data-bs-target="#editComp<?= (int)$c['id'] ?>" title="Editar"><i class="bi bi-pencil-square"></i></button>
+                                                <button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-open="#editComp<?= (int)$c['id'] ?>" title="Editar"><i class="bi bi-pencil-square"></i></button>
                                             <?php endif ?>
                                             <form method="post" onsubmit="return confirm('Desativar esta composição?')"><input type="hidden" name="action" value="composicao_delete"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><button class="btn btn-sm btn-outline-danger btn-icon" title="Desativar"><i class="bi bi-trash"></i></button></form>
                                         </div>
@@ -205,7 +205,7 @@
                                                 <form method="post" class="form-edit-comp">
                                                     <div class="modal-header">
                                                         <h5 class="modal-title">Editar composição #<?= (int)$c['id'] ?></h5>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        <button type="button" class="btn-close" data-close></button>
                                                     </div>
                                                     <div class="modal-body">
                                                         <input type="hidden" name="action" value="composicao_save">
@@ -294,7 +294,7 @@
                                                         <button type="button" class="btn btn-outline-success btn-sm btn-add-edit-comp">+ Matéria</button>
                                                     </div>
                                                     <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+                                                        <button type="button" class="btn btn-secondary" data-close>Fechar</button>
                                                         <button class="btn btn-success" type="submit">Salvar alterações</button>
                                                     </div>
                                                 </form>

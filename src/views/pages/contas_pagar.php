@@ -181,23 +181,23 @@
                                         ?></td>
                                     <td><span class="badge text-bg-<?= $badge ?>"><?= ucfirst($r['status']) ?></span></td>
                                     <td>
-                                        <?php if ($r['status'] === 'pendente' && (float)$r['valor_pago'] == 0.0): ?><button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-bs-toggle="modal" data-bs-target="#editarPagar<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
+                                        <?php if ($r['status'] === 'pendente' && (float)$r['valor_pago'] == 0.0): ?><button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-open="#editarPagar<?= (int)$r['id'] ?>" title="Visualizar / editar" aria-label="Visualizar / editar"><i class="bi bi-pencil-square"></i></button>
                                             <form method="post" class="d-inline" onsubmit="return confirm('Cancelar esta conta?')"><input type="hidden" name="action" value="conta_pagar_delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline-danger btn-icon" title="Excluir / cancelar" aria-label="Excluir / cancelar"><i class="bi bi-trash"></i></button></form>
                                             <div class="modal fade" id="editarPagar<?= (int)$r['id'] ?>" tabindex="-1">
                                                 <div class="modal-dialog modal-dialog-centered">
                                                     <div class="modal-content">
                                                         <form method="post">
                                                             <div class="modal-header">
-                                                                <h5 class="modal-title">Editar conta a pagar</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                                <h5 class="modal-title">Editar conta a pagar</h5><button type="button" class="btn-close" data-close></button>
                                                             </div>
                                                             <div class="modal-body"><input type="hidden" name="action" value="conta_pagar_update"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><label class="form-label">Fornecedor</label><input class="form-control mb-2" name="fornecedor" value="<?= e($r['fornecedor'] ?? '') ?>"><label class="form-label">Descrição</label><input class="form-control mb-2" name="descricao" value="<?= e($r['descricao']) ?>" required><label class="form-label">Categoria</label><input class="form-control mb-2" name="categoria" value="<?= e($r['categoria'] ?? '') ?>"><label class="form-label">Valor</label><input class="form-control mb-2" name="valor" type="number" min="0.01" step="0.01" value="<?= e($r['valor']) ?>" required><label class="form-label">Emissão</label><input class="form-control mb-2" name="data_emissao" type="date" value="<?= e($r['data_emissao']) ?>" required><label class="form-label">Vencimento</label><input class="form-control mb-2" name="data_vencimento" type="date" value="<?= e($r['data_vencimento']) ?>" required><label class="form-label">Observações</label><textarea class="form-control" name="observacoes"><?= e($r['observacoes'] ?? '') ?></textarea></div>
-                                                            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button><button class="btn btn-success">Salvar</button></div>
+                                                            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Fechar</button><button class="btn btn-success">Salvar</button></div>
                                                         </form>
                                                     </div>
                                                 </div>
                                             </div><?php endif ?>
                                         <?php if (in_array($r['status'], ['pendente', 'parcial'], true)): ?>
-                                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#pagamentos<?= (int)$r['id'] ?>"><i class="bi bi-cash-coin"></i> Pagar / Vale</button>
+                                            <button type="button" class="btn btn-sm btn-danger" data-open="#pagamentos<?= (int)$r['id'] ?>"><i class="bi bi-cash-coin"></i> Pagar / Vale</button>
                                             <form method="post" class="d-inline" onsubmit="return confirm('Cancelar esta conta?')">
                                                 <input type="hidden" name="action" value="conta_pagar_cancelar">
                                                 <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
@@ -205,7 +205,7 @@
                                             </form>
                                         <?php else: ?>
                                             <span class="text-secondary small"><?= $r['data_pagamento'] ? date('d/m/Y', strtotime($r['data_pagamento'])) : '—' ?></span>
-                                            <?php if ((float)$r['valor_pago'] > 0): ?><button type="button" class="btn btn-sm btn-outline-secondary btn-icon" data-bs-toggle="modal" data-bs-target="#pagamentos<?= (int)$r['id'] ?>" title="Ver pagamentos" aria-label="Ver pagamentos"><i class="bi bi-receipt"></i></button><?php endif ?>
+                                            <?php if ((float)$r['valor_pago'] > 0): ?><button type="button" class="btn btn-sm btn-outline-secondary btn-icon" data-open="#pagamentos<?= (int)$r['id'] ?>" title="Ver pagamentos" aria-label="Ver pagamentos"><i class="bi bi-receipt"></i></button><?php endif ?>
                                         <?php endif ?>
                                     </td>
                                 </tr>
@@ -237,7 +237,7 @@
                                         <h5 class="modal-title mb-0">Pagamentos da conta</h5>
                                         <div class="small text-secondary"><?= e($r['descricao']) ?><?= $r['fornecedor'] ? ' — ' . e($r['fornecedor']) : '' ?></div>
                                     </div>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                    <button type="button" class="btn-close" data-close aria-label="Fechar"></button>
                                 </div>
                                 <div class="modal-body">
                                     <div class="row g-2 text-center mb-2">
