@@ -254,6 +254,32 @@ function ensure_aprovado_em(PDO $pdo): bool
 }
 
 /**
+ * Garante colunas de desconto em orcamentos_cv (desconto em R$, tipo e valor digitado).
+ */
+function ensure_orcamento_desconto(PDO $pdo): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM orcamentos_cv")->fetchAll(PDO::FETCH_COLUMN);
+        $cols = array_map('strtolower', $cols ?: []);
+        if (!in_array('desconto', $cols, true)) {
+            $pdo->exec('ALTER TABLE orcamentos_cv ADD COLUMN desconto DECIMAL(12,2) NOT NULL DEFAULT 0');
+        }
+        if (!in_array('desconto_tipo', $cols, true)) {
+            $pdo->exec("ALTER TABLE orcamentos_cv ADD COLUMN desconto_tipo VARCHAR(20) NOT NULL DEFAULT 'valor'");
+        }
+        if (!in_array('desconto_input', $cols, true)) {
+            $pdo->exec('ALTER TABLE orcamentos_cv ADD COLUMN desconto_input DECIMAL(12,2) NOT NULL DEFAULT 0');
+        }
+        return $ok = true;
+    } catch (Throwable $e) {
+        error_log('[Visual Pro] não foi possível criar colunas de desconto: ' . $e->getMessage());
+        return $ok = false;
+    }
+}
+
+/**
  * Histórico de pagamentos das contas a pagar (cada pagamento, vale ou adiantamento).
  * Cria a tabela automaticamente se ainda não existir.
  */

@@ -141,14 +141,37 @@ if ($logoInfo !== null) {
 
 // Dados da empresa (ajuste conforme necessário)
 $empresa = [
-    'razao' => 'Visual Digital Comunicação Visual',
-    'cnpj' => '00.000.000/0001-00',
-    'endereco' => 'Rua Exemplo, 100 — Centro',
-    'cidade' => 'Sua Cidade / UF — CEP 00000-000',
-    'telefone' => '(00) 0000-0000',
-    'email' => 'contato@visualdigital.com.br',
-    'site' => 'www.visualdigital.com.br',
+    'razao' => 'Visual Digital',
+    'cnpj' => '08.850.185/0001-35',
+    'endereco' => 'Rua 04, nº1246 — Centro',
+    'cidade' => 'Formoso do Araguaia-TO / CEP 77470-000',
+    'telefone' => '63 992786377',
+    'email' => 'visualformoso01@gmail.com',
 ];
+
+// Totais do PDF (subtotal, desconto opcional, total final)
+$valorFinalPdf = (float)($orcamento['valor'] ?? 0);
+$descontoPdf = (float)($orcamento['desconto'] ?? 0);
+$subtotalPdf = 0.0;
+foreach ($itens as $_it) {
+    $subtotalPdf += (float)($_it['total'] ?? 0);
+}
+if ($subtotalPdf <= 0) {
+    $subtotalPdf = $descontoPdf > 0 ? ($valorFinalPdf + $descontoPdf) : $valorFinalPdf;
+}
+$totaisRows = '<tr><td class="muted">Subtotal</td><td class="right">' . pdfMoney($subtotalPdf) . '</td></tr>';
+if ($descontoPdf > 0.009) {
+    $tipoDesc = (($orcamento['desconto_tipo'] ?? '') === 'percentual') ? 'percentual' : 'valor';
+    $inputDesc = (float)($orcamento['desconto_input'] ?? $descontoPdf);
+    if ($tipoDesc === 'percentual') {
+        $pctLabel = rtrim(rtrim(number_format($inputDesc, 2, ',', '.'), '0'), ',');
+        $labelDesc = 'Desconto (' . $pctLabel . '%)';
+    } else {
+        $labelDesc = 'Desconto';
+    }
+    $totaisRows .= '<tr><td class="muted">' . pdfEscape($labelDesc) . '</td><td class="right">- ' . pdfMoney($descontoPdf) . '</td></tr>';
+}
+$totaisRows .= '<tr class="grand"><td>TOTAL</td><td class="right">' . pdfMoney($valorFinalPdf) . '</td></tr>';
 
 $html = '<!doctype html><html lang="pt-br"><head><meta charset="utf-8"><style>
 @page{margin:28px 32px 50px 32px}
@@ -203,8 +226,7 @@ Tel: ' . pdfEscape($empresa['telefone']) . ' &nbsp;|&nbsp; ' . pdfEscape($empres
 <table class="items"><thead><tr><th>Descrição</th><th>Medidas</th><th>Qtd.</th><th>Unidade</th><th>Preço base</th><th class="right">Total</th></tr></thead><tbody>' . $linhas . '</tbody></table></div>
 
 <table class="totals">
-<tr><td class="muted">Subtotal</td><td class="right">' . pdfMoney($orcamento['valor']) . '</td></tr>
-<tr class="grand"><td>TOTAL</td><td class="right">' . pdfMoney($orcamento['valor']) . '</td></tr>
+' . $totaisRows . '
 </table>
 
 ' . $arteHtml . '
@@ -219,13 +241,38 @@ Documento gerado em ' . date('d/m/Y H:i') . ' · Visual Pro
 </div>
 </body></html>';
 
-$options = new Options();
-$options->set('defaultFont', 'DejaVu Sans');
-$options->set('isRemoteEnabled', false);
-$dompdf = new Dompdf($options);
-$dompdf->loadHtml($html, 'UTF-8');
-$dompdf->setPaper('A4', 'portrait');
-$dompdf->render();
-// Pré-visualização (inline) por padrão; baixa só com ?download=1
-$dompdf->stream('orcamento-' . $id . '.pdf', ['Attachment' => !empty($_GET['download'])]);
+try {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    $options = new Options();
+    $options->set('defaultFont', 'DejaVu Sans');
+    $options->set('isRemoteEnabled', false);
+    $options->set('isHtml5ParserEnabled', true);
+    $dompdf = new Dompdf($options);
+    $dompdf->loadHtml($html, 'UTF-8');
+    $dompdf->setPaper('A4', 'portrait');
+    $dompdf->render();
+    $pdfOutput = $dompdf->output();
+    if ($pdfOutput === '' || $pdfOutput === null) {
+        throw new RuntimeException('PDF vazio gerado pelo Dompdf.');
+    }
+    $filename = 'orcamento-' . $id . '.pdf';
+    $asAttachment = !empty($_GET['download']);
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: ' . ($asAttachment ? 'attachment' : 'inline') . '; filename="' . $filename . '"');
+    header('Content-Length: ' . strlen($pdfOutput));
+    header('Cache-Control: private, max-age=0, must-revalidate');
+    header('Pragma: public');
+    echo $pdfOutput;
+} catch (Throwable $e) {
+    error_log('[Visual Pro] PDF orcamento #' . $id . ': ' . $e->getMessage());
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Nao foi possivel gerar o PDF deste orcamento.\n";
+    echo "Detalhe tecnico: " . $e->getMessage();
+}
 exit;

@@ -20,8 +20,8 @@
 
     /* menu lateral */
     --night: #15173f;
-    --night-2: #1e2155;
-    --on-night: rgba(255, 255, 255, .74);
+    --night-2: #000457;
+    --on-night: rgba(255, 255, 255, 0.74);
     --on-night-dim: rgba(255, 255, 255, .46);
 
     /* superfícies */
@@ -32,7 +32,7 @@
     --line: #e3e6f0;
     --line-strong: #d1d5e4;
 
-    /* texto */
+    /* texto */ 
     --ink: #14173a;
     --text: #2b304d;
     --muted: #646b8a;
@@ -232,10 +232,10 @@ input[type="checkbox"], input[type="radio"] { width: 1.1em; height: 1.1em; accen
 .sidebar .brand-logo {
     display: block;
     width: 100%;
-    height: 60px;
+    height: 100px;
     padding: 8px 14px;
     object-fit: contain;
-    background: #fff;
+    background: #000457;
     border-radius: 12px 12px 0 0;
 }
 .sidebar .brand::after { content: ''; display: block; height: 5px; border-radius: 0 0 12px 12px; background: var(--cmyk); }
@@ -736,4 +736,52 @@ body.modal-open { overflow: hidden; }
 @media print {
     .sidebar, .mobile-bar, .sidebar-backdrop { display: none !important; }
     .main { margin: 0; padding: 0; }
+}
+/* Accordion da sidebar */
+.nav-group { margin-top: 10px; }
+
+.nav-acc-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: #9aa0b8;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+.nav-acc-toggle:hover {
+    background: var(--surface-2);
+    color: var(--brand);
+}
+.nav-acc-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+.nav-acc-icon {
+    font-size: .75rem;
+    transition: transform .2s ease;
+    opacity: .75;
+}
+.nav-group.is-open > .nav-acc-toggle .nav-acc-icon {
+    transform: rotate(180deg);
+}
+.nav-group.is-open > .nav-acc-toggle {
+    color: var(--brand);
+}
+.nav-acc-panel {
+    overflow: hidden;
+    padding-bottom: 2px;
+}
+.nav-acc-panel[hidden] {
+    display: none !important;
 }

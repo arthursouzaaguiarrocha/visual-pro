@@ -89,7 +89,6 @@ if ($page === 'login') { ?>
             width: 210px;
             height: auto;
             padding: 10px 18px;
-            background: #fff;
             border-radius: 14px;
         }
 

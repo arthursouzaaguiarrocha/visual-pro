@@ -111,9 +111,31 @@ class OrcamentosController extends Controller
         if (!$items) throw new RuntimeException('Adicione pelo menos um item válido.');
         if ($observacao !== '') $descricoes[] = 'Observações: ' . $observacao;
         $desc = implode(' | ', $descricoes);
+
+        // Desconto e valor final (editável)
+        ensure_orcamento_desconto($this->pdo);
+        $subtotal = round($total, 2);
+        $descTipo = ($_POST['desconto_tipo'] ?? 'valor') === 'percentual' ? 'percentual' : 'valor';
+        $descInput = dec_float($_POST['desconto_valor'] ?? 0);
+        if ($descInput < 0) $descInput = 0;
+        $descAmount = $descTipo === 'percentual'
+            ? round($subtotal * min(100, $descInput) / 100, 2)
+            : min($subtotal, $descInput);
+        $valorFinal = round(max(0, $subtotal - $descAmount), 2);
+        if (isset($_POST['valor_final']) && trim((string)$_POST['valor_final']) !== '') {
+            $override = dec_float($_POST['valor_final']);
+            if ($override < 0) $override = 0;
+            if (abs($override - $valorFinal) > 0.009) {
+                $valorFinal = round($override, 2);
+                $descAmount = round(max(0, $subtotal - $valorFinal), 2);
+                $descTipo = 'valor';
+                $descInput = $descAmount;
+            }
+        }
+
         $this->pdo->beginTransaction();
-        $s = $this->pdo->prepare('INSERT INTO orcamentos_cv(cliente_id,vendedor_id,descricao,imagem_path,valor) VALUES(?,?,?,?,?)');
-        $s->execute([$cid, $_SESSION['user']['id'], $desc, $imagemRelativa, $total]);
+        $s = $this->pdo->prepare('INSERT INTO orcamentos_cv(cliente_id,vendedor_id,descricao,imagem_path,valor,desconto,desconto_tipo,desconto_input) VALUES(?,?,?,?,?,?,?,?)');
+        $s->execute([$cid, $_SESSION['user']['id'], $desc, $imagemRelativa, $valorFinal, $descAmount, $descTipo, $descInput]);
         $orcId = (int)$this->pdo->lastInsertId();
         $ins = $this->pdo->prepare('INSERT INTO orcamento_itens_cv(orcamento_id,produto_id,composicao_id,variacoes_json,produto_nome,unidade,largura,altura,espessura,quantidade,preco_unitario,total) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
         foreach ($items as $it) $ins->execute([$orcId, $it['id'] ?? null, $it['composicao_id'] ?? null, $it['variacoes_json'] ?? null, $it['nome'], $it['unidade'], $it['largura'], $it['altura'], $it['espessura'] ?? null, $it['quantidade'], $it['preco'], $it['total']]);
@@ -262,10 +284,31 @@ class OrcamentosController extends Controller
         if ($observacao !== '') $descricoes[] = 'Observações: ' . $observacao;
         $desc = implode(' | ', $descricoes);
 
-        $upd = $this->pdo->prepare('UPDATE orcamentos_cv SET cliente_id=?, descricao=?, imagem_path=?, valor=?, status=? WHERE id=?');
+        // Desconto e valor final (editável)
+        ensure_orcamento_desconto($this->pdo);
+        $subtotal = round($total, 2);
+        $descTipo = ($_POST['desconto_tipo'] ?? 'valor') === 'percentual' ? 'percentual' : 'valor';
+        $descInput = dec_float($_POST['desconto_valor'] ?? 0);
+        if ($descInput < 0) $descInput = 0;
+        $descAmount = $descTipo === 'percentual'
+            ? round($subtotal * min(100, $descInput) / 100, 2)
+            : min($subtotal, $descInput);
+        $valorFinal = round(max(0, $subtotal - $descAmount), 2);
+        if (isset($_POST['valor_final']) && trim((string)$_POST['valor_final']) !== '') {
+            $override = dec_float($_POST['valor_final']);
+            if ($override < 0) $override = 0;
+            if (abs($override - $valorFinal) > 0.009) {
+                $valorFinal = round($override, 2);
+                $descAmount = round(max(0, $subtotal - $valorFinal), 2);
+                $descTipo = 'valor';
+                $descInput = $descAmount;
+            }
+        }
+
+        $upd = $this->pdo->prepare('UPDATE orcamentos_cv SET cliente_id=?, descricao=?, imagem_path=?, valor=?, desconto=?, desconto_tipo=?, desconto_input=?, status=? WHERE id=?');
         // se estava rejeitado e editou, volta para pendente
         $novoStatus = $orc['status'] === 'rejeitado' ? 'pendente' : $orc['status'];
-        $upd->execute([$cid, $desc, $imagemRelativa, $total, $novoStatus, $id]);
+        $upd->execute([$cid, $desc, $imagemRelativa, $valorFinal, $descAmount, $descTipo, $descInput, $novoStatus, $id]);
         $this->pdo->prepare('DELETE FROM orcamento_itens_cv WHERE orcamento_id=?')->execute([$id]);
         $ins = $this->pdo->prepare('INSERT INTO orcamento_itens_cv(orcamento_id,produto_id,composicao_id,variacoes_json,produto_nome,unidade,largura,altura,espessura,quantidade,preco_unitario,total) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
         foreach ($items as $it) $ins->execute([$id, $it['id'] ?? null, $it['composicao_id'] ?? null, $it['variacoes_json'] ?? null, $it['nome'], $it['unidade'], $it['largura'], $it['altura'], $it['espessura'] ?? null, $it['quantidade'], $it['preco'], $it['total']]);
@@ -360,6 +403,7 @@ class OrcamentosController extends Controller
     {
         $page = 'orcamentos';
 
+        ensure_orcamento_desconto($this->pdo);
         $rows = $this->pdo->query('SELECT o.*,c.nome cliente FROM orcamentos_cv o JOIN clientes c ON c.id=o.cliente_id ORDER BY o.id DESC')->fetchAll();
         $clientes = $this->pdo->query('SELECT id,nome FROM clientes ORDER BY nome')->fetchAll();
         $produtosOrc = $this->pdo->query('SELECT id,nome,unidade,preco FROM produtos WHERE ativo=1 ORDER BY nome')->fetchAll();

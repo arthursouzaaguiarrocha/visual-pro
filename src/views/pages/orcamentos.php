@@ -8,10 +8,181 @@ $composicoesOrc = $composicoesOrc ?? [];
 $produtosOrc = $produtosOrc ?? [];
 ?>
 
+<style>
+    /* ===== Página de orçamentos — layout mais limpo ===== */
+    .orc-itens-wrap {
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface-2);
+        overflow-x: auto;
+    }
+
+    .orc-itens-table {
+        margin: 0;
+        min-width: 720px;
+    }
+
+    .orc-itens-table thead th {
+        white-space: nowrap;
+        font-size: .78rem;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        padding: .65rem .7rem;
+    }
+
+    .orc-itens-table td {
+        padding: .55rem .7rem;
+        vertical-align: middle;
+        font-size: .92rem;
+    }
+
+    .orc-itens-table .col-produto {
+        min-width: 220px;
+    }
+
+    .orc-itens-table .col-med {
+        width: 92px;
+        min-width: 88px;
+    }
+
+    .orc-itens-table .col-qtd {
+        width: 78px;
+        min-width: 72px;
+    }
+
+    .orc-itens-table .col-money {
+        width: 110px;
+        min-width: 100px;
+        white-space: nowrap;
+    }
+
+    .orc-itens-table .col-del {
+        width: 42px;
+    }
+
+    .orc-itens-table .form-control,
+    .orc-itens-table .form-select {
+        font-size: .9rem;
+        padding: .35rem .5rem;
+    }
+
+    .orc-itens-table .precoBase,
+    .orc-itens-table .totalLinha {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .orc-totais-box {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, #fff 0%, var(--surface-2) 100%);
+        padding: 1rem 1.15rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .orc-totais-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: .9rem;
+        align-items: end;
+    }
+
+    @media (min-width: 768px) {
+        .orc-totais-grid {
+            grid-template-columns: 1fr 1.2fr 1.3fr auto;
+            gap: 1rem;
+        }
+    }
+
+    .orc-totais-label {
+        display: block;
+        font-size: .75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--muted);
+        margin-bottom: .35rem;
+    }
+
+    .orc-totais-value {
+        display: block;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+    }
+
+    .orc-desconto-group {
+        max-width: 220px;
+    }
+
+    .orc-desconto-group .form-select {
+        max-width: 4.6rem;
+        flex: 0 0 4.6rem;
+    }
+
+    .orc-desconto-resumo {
+        display: block;
+        margin-top: .35rem;
+        font-size: .78rem;
+        color: var(--success);
+        min-height: 1.1em;
+    }
+
+    .orc-valor-final-group {
+        max-width: 200px;
+    }
+
+    .orc-valor-final-group .form-control {
+        font-size: 1.15rem;
+        color: var(--brand);
+    }
+
+    .orc-totais-actions {
+        min-width: 180px;
+    }
+
+    @media (max-width: 767.98px) {
+
+        .orc-desconto-group,
+        .orc-valor-final-group,
+        .orc-totais-actions {
+            max-width: none;
+            width: 100%;
+        }
+    }
+
+    .orc-lista-table th {
+        white-space: nowrap;
+        font-size: .78rem;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+        color: var(--muted);
+    }
+
+    .orc-lista-table td {
+        vertical-align: middle;
+        font-size: .92rem;
+    }
+
+    .orc-lista-table .col-acoes {
+        white-space: nowrap;
+    }
+
+    .orc-lista-table .badge {
+        font-weight: 600;
+        letter-spacing: .02em;
+    }
+</style>
+
 <div class="panel mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <h5 class="fw-bold mb-0">Cadastrar cliente rapidamente</h5>
-        <button class="btn btn-outline-secondary btn-sm" type="button" data-toggle="#novoClienteRapido">Mostrar / ocultar</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#novoClienteRapido">Mostrar / ocultar</button>
     </div>
     <div class="collapse" id="novoClienteRapido">
         <form method="post" class="row g-3">
@@ -77,32 +248,53 @@ $produtosOrc = $produtosOrc ?? [];
             </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table align-middle">
+        <div class="table-responsive orc-itens-wrap">
+            <table class="table align-middle orc-itens-table">
                 <thead>
                     <tr>
-                        <th style="min-width:220px">Produto / composição</th>
-                        <th style="min-width:90px">Largura (m)</th>
-                        <th style="min-width:90px">Altura (m)</th>
-                        <th style="min-width:90px">Espessura (m)</th>
-                        <th style="min-width:90px">Qtd</th>
-                        <th style="min-width:120px">Custo / base</th>
-                        <th style="min-width:120px">Total</th>
-                        <th></th>
+                        <th class="col-produto">Produto / composição</th>
+                        <th class="col-med">Larg. (m)</th>
+                        <th class="col-med">Alt. (m)</th>
+                        <th class="col-med">Esp. (m)</th>
+                        <th class="col-qtd">Qtd</th>
+                        <th class="col-money">Custo / base</th>
+                        <th class="col-money">Total</th>
+                        <th class="col-del"></th>
                     </tr>
                 </thead>
                 <tbody id="linhasProdutos"></tbody>
             </table>
         </div>
 
-        <button class="btn btn-outline-success btn-sm" type="button" id="adicionarProduto">+ Adicionar produto</button>
+        <button class="btn btn-outline-success btn-sm mt-2" type="button" id="adicionarProduto">+ Adicionar produto</button>
 
-        <div class="d-flex justify-content-end align-items-center gap-3 mt-4">
-            <div class="text-end">
-                <div class="small text-secondary">Total estimado</div>
-                <div class="fs-3 fw-bold" id="totalOrcamento">R$ 0,00</div>
+        <div class="orc-totais-box mt-4">
+            <div class="orc-totais-grid">
+                <div class="orc-totais-item">
+                    <span class="orc-totais-label">Subtotal</span>
+                    <span class="orc-totais-value" id="subtotalOrcamento">R$ 0,00</span>
+                </div>
+                <div class="orc-totais-item">
+                    <label class="orc-totais-label" for="descontoValor">Desconto</label>
+                    <div class="input-group input-group-sm orc-desconto-group">
+                        <select class="form-select" name="desconto_tipo" id="descontoTipo" title="Tipo de desconto">
+                            <option value="valor">R$</option>
+                            <option value="percentual">%</option>
+                        </select>
+                        <input class="form-control" type="text" inputmode="decimal" name="desconto_valor" id="descontoValor" value="0" placeholder="0" autocomplete="off" title="Valor do desconto">
+                    </div>
+                </div>
+                <div class="orc-totais-item orc-totais-final">
+                    <label class="orc-totais-label" for="valorFinal">Valor final <span class="text-muted fw-normal">(editável)</span></label>
+                    <div class="input-group orc-valor-final-group">
+                        <span class="input-group-text">R$</span>
+                        <input class="form-control fw-bold" type="text" inputmode="decimal" name="valor_final" id="valorFinal" value="0,00" autocomplete="off" title="Você pode alterar o valor final manualmente">
+                    </div>
+                </div>
+                <div class="orc-totais-actions">
+                    <button class="btn btn-success btn-lg w-100" id="btnSalvarOrcamento" type="submit">Salvar orçamento</button>
+                </div>
             </div>
-            <button class="btn btn-success btn-lg" id="btnSalvarOrcamento">Salvar orçamento</button>
         </div>
     </form>
 
@@ -139,9 +331,9 @@ $produtosOrc = $produtosOrc ?? [];
                     </optgroup>
                 </select>
             </td>
-            <td><input  class="form-control largura" type="text" inputmode="decimal" step="any" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" title="Use números, ex.: 2,5 ou 2.5" name="largura[]" placeholder="m (ex.: 2,5)"></td>
-            <td><input  class="form-control altura" type="text" inputmode="decimal" step="any" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" title="Use números, ex.: 2,5 ou 2.5" name="altura[]" placeholder="m (ex.: 2,5)"></td>
-            <td><input  class="form-control espessura" type="text" inputmode="decimal" step="any" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" title="Use números, ex.: 2,5 ou 2.5" name="espessura[]" placeholder="m (ex.: 2,5)"></td>
+            <td><input class="form-control largura" type="text" inputmode="decimal" step="any" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" title="Use números, ex.: 2,5 ou 2.5" name="largura[]" placeholder="m (ex.: 2,5)"></td>
+            <td><input class="form-control altura" type="text" inputmode="decimal" step="any" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" title="Use números, ex.: 2,5 ou 2.5" name="altura[]" placeholder="m (ex.: 2,5)"></td>
+            <td><input class="form-control espessura" type="text" inputmode="decimal" step="any" autocomplete="off" pattern="[0-9]*[.,]?[0-9]*" title="Use números, ex.: 2,5 ou 2.5" name="espessura[]" placeholder="m (ex.: 2,5)"></td>
             <td><input class="form-control quantidade" type="number" min="0.01" step="0.01" name="quantidade[]" value="1" required></td>
             <td class="precoBase">—</td>
             <td class="totalLinha fw-semibold">R$ 0,00</td>
@@ -162,7 +354,7 @@ $produtosOrc = $produtosOrc ?? [];
         <span class="text-secondary small"><?= count($rows) ?> registro(s)</span>
     </div>
     <div class="table-responsive">
-        <table class="table">
+        <table class="table orc-lista-table table-hover align-middle">
             <thead>
                 <tr>
                     <th>Arte</th>
@@ -172,7 +364,7 @@ $produtosOrc = $produtosOrc ?? [];
                     <th>Valor</th>
                     <th>Status</th>
                     <th>Data</th>
-                    <th>Ações</th>
+                    <th class="col-acoes">Ações</th>
                 </tr>
             </thead>
             <tbody>
@@ -195,7 +387,8 @@ $produtosOrc = $produtosOrc ?? [];
                             <?php if (!empty($r['imagem_path'])): ?>
                                 <button type="button" class="btn p-0 border-0"
                                     data-art-src="<?= e(public_url($r['imagem_path'])) ?>"
-                                    data-art-title="Arte do orçamento #<?= (int)$r['id'] ?>" data-open="#modalArte">
+                                    data-art-title="Arte do orçamento #<?= (int)$r['id'] ?>"
+                                    data-bs-toggle="modal" data-bs-target="#modalArte">
                                     <img class="art-thumb" src="<?= e(public_url($r['imagem_path'])) ?>" alt="Arte #<?= (int)$r['id'] ?>" loading="lazy">
                                 </button>
                             <?php else: ?>
@@ -216,9 +409,15 @@ $produtosOrc = $produtosOrc ?? [];
                             <div class="d-flex flex-wrap gap-1 align-items-center">
                                 <button type="button" class="btn btn-sm btn-outline-primary btn-icon btn-pdf"
                                     title="Visualizar PDF"
-                                    data-pdf-id="<?= (int)$r['id'] ?>" data-open="#modalPdf">
+                                    data-pdf-id="<?= (int)$r['id'] ?>">
                                     <i class="bi bi-file-pdf"></i>
                                 </button>
+                                <a class="btn btn-sm btn-outline-secondary btn-icon"
+                                    title="Abrir PDF em nova aba"
+                                    target="_blank" rel="noopener"
+                                    href="?page=orcamento_pdf&id=<?= (int)$r['id'] ?>">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
 
                                 <?php if (in_array($r['status'], ['pendente', 'rejeitado'], true)): ?>
                                     <button type="button"
@@ -266,7 +465,7 @@ $produtosOrc = $produtosOrc ?? [];
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="modalArteTitulo">Arte do serviço</h5>
-                <button type="button" class="btn-close" data-close aria-label="Fechar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body text-center">
                 <img id="modalArteImg" class="art-preview" src="" alt="Prévia ampliada da arte">
@@ -278,28 +477,32 @@ $produtosOrc = $produtosOrc ?? [];
 <script>
     // Dados dos orçamentos para edição
     const orcamentosData = <?= json_encode(array_map(function ($r) use ($itensPorOrc) {
-        $obs = $r['descricao'] ?? '';
-        if (preg_match('/Observações:\s*(.+)$/u', $obs, $m)) {
-            $obs = trim($m[1]);
-        } else {
-            $obs = '';
-        }
-        return [
-            'id' => (int)$r['id'],
-            'cliente_id' => (int)$r['cliente_id'],
-            'descricao' => $obs,
-            'imagem' => $r['imagem_path'] ?? '',
-            'itens' => $itensPorOrc[(int)$r['id']] ?? []
-        ];
-    }, $rows), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                                $obs = $r['descricao'] ?? '';
+                                if (preg_match('/Observações:\s*(.+)$/u', $obs, $m)) {
+                                    $obs = trim($m[1]);
+                                } else {
+                                    $obs = '';
+                                }
+                                return [
+                                    'id' => (int)$r['id'],
+                                    'cliente_id' => (int)$r['cliente_id'],
+                                    'descricao' => $obs,
+                                    'imagem' => $r['imagem_path'] ?? '',
+                                    'valor' => (float)($r['valor'] ?? 0),
+                                    'desconto' => (float)($r['desconto'] ?? 0),
+                                    'desconto_tipo' => $r['desconto_tipo'] ?? 'valor',
+                                    'desconto_input' => (float)($r['desconto_input'] ?? 0),
+                                    'itens' => $itensPorOrc[(int)$r['id']] ?? []
+                                ];
+                            }, $rows), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 
 <script>
-    document.getElementById('linhasProdutos').addEventListener('input', function (e) {
-    if (!e.target.matches('.largura, .altura, .espessura')) return;
-    let v = e.target.value.replace(/\D/g, '');
-    e.target.value = (parseInt(v || '0', 10) / 100).toFixed(2);
-});
+    document.getElementById('linhasProdutos').addEventListener('input', function(e) {
+        if (!e.target.matches('.largura, .altura, .espessura')) return;
+        let v = e.target.value.replace(/\D/g, '');
+        e.target.value = (parseInt(v || '0', 10) / 100).toFixed(2);
+    });
     (() => {
         // Preview da imagem
         const file = document.getElementById('imagemArte');
@@ -341,7 +544,60 @@ $produtosOrc = $produtosOrc ?? [];
         const body = document.getElementById('linhasProdutos');
         const template = document.getElementById('linhaProduto');
         const add = document.getElementById('adicionarProduto');
-        const total = document.getElementById('totalOrcamento');
+        const elSubtotal = document.getElementById('subtotalOrcamento');
+        const elDescontoTipo = document.getElementById('descontoTipo');
+        const elDescontoValor = document.getElementById('descontoValor');
+        const elValorFinal = document.getElementById('valorFinal');
+        const elDescontoResumo = document.getElementById('descontoResumo');
+        let valorManual = false; // usuário editou o valor final manualmente
+
+        function parseMoneyInput(v) {
+            if (v == null || v === '') return 0;
+            let s = String(v).replace(/\s/g, '').replace(/R\$/gi, '');
+            if (s.indexOf(',') >= 0) {
+                s = s.replace(/\./g, '').replace(',', '.');
+            }
+            const n = parseFloat(s);
+            return isNaN(n) ? 0 : Math.max(0, n);
+        }
+
+        function fmtMoneyInput(n) {
+            return (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+        }
+
+        function aplicarDescontoETotal(subtotal, forceFromDesconto) {
+            const tipo = elDescontoTipo ? elDescontoTipo.value : 'valor';
+            let descInput = parseMoneyInput(elDescontoValor ? elDescontoValor.value : 0);
+            if (descInput < 0) descInput = 0;
+            let descAmount = tipo === 'percentual' ?
+                Math.round(subtotal * Math.min(100, descInput) / 100 * 100) / 100 :
+                Math.min(subtotal, descInput);
+            let final = Math.round(Math.max(0, subtotal - descAmount) * 100) / 100;
+
+            if (elSubtotal) elSubtotal.textContent = money(subtotal);
+            if (elDescontoResumo) {
+                elDescontoResumo.textContent = descAmount > 0 ?
+                    ('Desconto aplicado: ' + money(descAmount) + (tipo === 'percentual' ? ' (' + descInput + '%)' : '')) :
+                    '';
+            }
+
+            if (!valorManual || forceFromDesconto) {
+                if (elValorFinal) elValorFinal.value = fmtMoneyInput(final);
+                valorManual = false;
+            } else if (elValorFinal) {
+                // mantém o valor digitado; o servidor ajusta o desconto se necessário
+            }
+        }
+
+        function somarSubtotal() {
+            let sum = 0;
+            Array.from(body.children).forEach(r => {
+                if (!r.classList.contains('detalhe-materias')) {
+                    sum += Number(r.dataset.total || 0);
+                }
+            });
+            return Math.round(sum * 100) / 100;
+        }
 
         const money = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', {
             minimumFractionDigits: 2,
@@ -354,7 +610,13 @@ $produtosOrc = $produtosOrc ?? [];
             const n = parseFloat(s);
             return Number.isFinite(n) && n > 0 ? n : 0;
         };
-        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        } [c]));
 
         function calc(row) {
             const sel = row.querySelector('.produto-select');
@@ -370,9 +632,9 @@ $produtosOrc = $produtosOrc ?? [];
             const e = num(row.querySelector('.espessura')?.value);
             const q = Number(row.querySelector('.quantidade')?.value || 0);
 
-            const detalheTr = row.nextElementSibling && row.nextElementSibling.classList.contains('detalhe-materias')
-                ? row.nextElementSibling
-                : null;
+            const detalheTr = row.nextElementSibling && row.nextElementSibling.classList.contains('detalhe-materias') ?
+                row.nextElementSibling :
+                null;
 
             if (row.querySelector('.largura')) row.querySelector('.largura').required = unit === 'm2' || unit === 'metro_linear';
             if (row.querySelector('.altura')) row.querySelector('.altura').required = unit === 'm2';
@@ -407,15 +669,26 @@ $produtosOrc = $produtosOrc ?? [];
                         modo: it.modo
                     });
                 });
-                return { custo, lines };
+                return {
+                    custo,
+                    lines
+                };
             };
 
             if (kind === 'comp' && opt?.dataset.itens) {
                 let itens = [];
-                try { itens = JSON.parse(opt.dataset.itens); } catch (err) { itens = []; }
+                try {
+                    itens = JSON.parse(opt.dataset.itens);
+                } catch (err) {
+                    itens = [];
+                }
 
                 let vars = [];
-                try { vars = JSON.parse(opt.dataset.variacoes || '[]'); } catch (err) { vars = []; }
+                try {
+                    vars = JSON.parse(opt.dataset.variacoes || '[]');
+                } catch (err) {
+                    vars = [];
+                }
 
                 let varIds = [];
                 if (detalheTr) {
@@ -440,7 +713,11 @@ $produtosOrc = $produtosOrc ?? [];
                 });
 
                 let custosExtra = [];
-                try { custosExtra = JSON.parse(opt.dataset.custos || '[]'); } catch (err) { custosExtra = []; }
+                try {
+                    custosExtra = JSON.parse(opt.dataset.custos || '[]');
+                } catch (err) {
+                    custosExtra = [];
+                }
 
                 custosExtra.forEach(cx => {
                     let linha = 0;
@@ -460,9 +737,9 @@ $produtosOrc = $produtosOrc ?? [];
                 });
 
                 line = Math.round(custo * (1 + margem / 100) * 100) / 100; // mesmo arredondamento do servidor
-                row.querySelector('.precoBase').textContent = sel.value
-                    ? ('custo ' + money(custo) + (margem ? ' + ' + margem + '%' : ''))
-                    : '—';
+                row.querySelector('.precoBase').textContent = sel.value ?
+                    ('custo ' + money(custo) + (margem ? ' + ' + margem + '%' : '')) :
+                    '—';
 
                 detalheHtml = '<div class="d-flex flex-wrap gap-3 mb-2">' +
                     '<span class="badge text-bg-secondary">Custo matérias: <strong>' + money(custo) + '</strong></span>' +
@@ -508,13 +785,13 @@ $produtosOrc = $produtosOrc ?? [];
                     detalheTr.querySelector('.detalhe-body').innerHTML = detalheHtml;
                 }
             } else {
-                row.querySelector('.precoBase').textContent = sel.value
-                    ? money(price) + ' / ' + ({
+                row.querySelector('.precoBase').textContent = sel.value ?
+                    money(price) + ' / ' + ({
                         'm2': 'm²',
                         'metro_linear': 'm linear',
                         'unidade': 'un.'
-                    }[unit] || unit)
-                    : '—';
+                    } [unit] || unit) :
+                    '—';
 
                 const base = unit === 'm2' ? w * h : unit === 'metro_linear' ? w : 1;
                 line = Math.round(base * price * q * 100) / 100;
@@ -529,14 +806,7 @@ $produtosOrc = $produtosOrc ?? [];
 
             row.querySelector('.totalLinha').textContent = money(line);
             row.dataset.total = String(line);
-
-            let sum = 0;
-            Array.from(body.children).forEach(r => {
-                if (!r.classList.contains('detalhe-materias')) {
-                    sum += Number(r.dataset.total || 0);
-                }
-            });
-            total.textContent = money(sum);
+            aplicarDescontoETotal(somarSubtotal(), false);
         }
 
         function addRow() {
@@ -553,17 +823,32 @@ $produtosOrc = $produtosOrc ?? [];
             row.querySelector('.removerLinha').addEventListener('click', () => {
                 if (det && det.parentNode) det.remove();
                 row.remove();
-
-                let sum = 0;
-                Array.from(body.children).forEach(r => {
-                    if (!r.classList.contains('detalhe-materias')) {
-                        sum += Number(r.dataset.total || 0);
-                    }
-                });
-                total.textContent = money(sum);
+                aplicarDescontoETotal(somarSubtotal(), false);
             });
 
             calc(row);
+        }
+
+        if (elDescontoTipo) {
+            elDescontoTipo.addEventListener('change', () => {
+                valorManual = false;
+                aplicarDescontoETotal(somarSubtotal(), true);
+            });
+        }
+        if (elDescontoValor) {
+            elDescontoValor.addEventListener('input', () => {
+                valorManual = false;
+                aplicarDescontoETotal(somarSubtotal(), true);
+            });
+        }
+        if (elValorFinal) {
+            elValorFinal.addEventListener('input', () => {
+                valorManual = true;
+            });
+            elValorFinal.addEventListener('blur', () => {
+                const v = parseMoneyInput(elValorFinal.value);
+                elValorFinal.value = fmtMoneyInput(v);
+            });
         }
 
         // Antes de enviar: alinha o índice das variações (variacoes[i][]) com a posição real de cada item
@@ -573,7 +858,9 @@ $produtosOrc = $produtosOrc ?? [];
                 if (r.classList.contains('detalhe-materias')) return;
                 const det = r.nextElementSibling;
                 if (det && det.classList.contains('detalhe-materias')) {
-                    det.querySelectorAll('.var-check').forEach(ch => { ch.name = 'variacoes[' + i + '][]'; });
+                    det.querySelectorAll('.var-check').forEach(ch => {
+                        ch.name = 'variacoes[' + i + '][]';
+                    });
                 }
                 i++;
             });
@@ -607,6 +894,13 @@ $produtosOrc = $produtosOrc ?? [];
             btnSalvar.textContent = 'Salvar orçamento';
             btnCancelar.classList.add('d-none');
 
+            const dt = document.getElementById('descontoTipo');
+            const dv = document.getElementById('descontoValor');
+            const vf = document.getElementById('valorFinal');
+            if (dt) dt.value = 'valor';
+            if (dv) dv.value = '0';
+            if (vf) vf.value = '0,00';
+
             // Limpa linhas e cria uma nova
             body.innerHTML = '';
             document.getElementById('adicionarProduto').click();
@@ -629,6 +923,15 @@ $produtosOrc = $produtosOrc ?? [];
             selectCliente.value = orc.cliente_id;
             inputDescricao.value = orc.descricao || '';
 
+            const dt = document.getElementById('descontoTipo');
+            const dv = document.getElementById('descontoValor');
+            const vf = document.getElementById('valorFinal');
+            if (dt) dt.value = (orc.desconto_tipo === 'percentual') ? 'percentual' : 'valor';
+            if (dv) {
+                const di = orc.desconto_input != null ? orc.desconto_input : (orc.desconto || 0);
+                dv.value = String(di).replace('.', ',');
+            }
+
             // Limpa linhas atuais
             body.innerHTML = '';
 
@@ -640,9 +943,9 @@ $produtosOrc = $produtosOrc ?? [];
                     const row = rows[rows.length - 1];
 
                     const select = row.querySelector('.produto-select');
-                    const ref = item.composicao_id
-                        ? `c:${item.composicao_id}`
-                        : `p:${item.produto_id}`;
+                    const ref = item.composicao_id ?
+                        `c:${item.composicao_id}` :
+                        `p:${item.produto_id}`;
 
                     select.value = ref;
 
@@ -652,16 +955,26 @@ $produtosOrc = $produtosOrc ?? [];
                     if (row.querySelector('.quantidade')) row.querySelector('.quantidade').value = item.quantidade ?? 1;
 
                     // Dispara o cálculo (renderiza as variações da composição)
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    select.dispatchEvent(new Event('change', {
+                        bubbles: true
+                    }));
 
                     // Restaura as variações que estavam marcadas no orçamento salvo
                     if (item.variacoes_json) {
                         let ids = [];
-                        try { ids = JSON.parse(item.variacoes_json) || []; } catch (err) { ids = []; }
+                        try {
+                            ids = JSON.parse(item.variacoes_json) || [];
+                        } catch (err) {
+                            ids = [];
+                        }
                         const det = row.nextElementSibling;
                         if (det && ids.length) {
-                            det.querySelectorAll('.var-check').forEach(ch => { ch.checked = ids.includes(Number(ch.value)); });
-                            select.dispatchEvent(new Event('change', { bubbles: true }));
+                            det.querySelectorAll('.var-check').forEach(ch => {
+                                ch.checked = ids.includes(Number(ch.value));
+                            });
+                            select.dispatchEvent(new Event('change', {
+                                bubbles: true
+                            }));
                         }
                     }
                 });
@@ -669,7 +982,15 @@ $produtosOrc = $produtosOrc ?? [];
                 document.getElementById('adicionarProduto').click();
             }
 
-            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // Restaura valor final salvo (pode ter sido editado manualmente)
+            if (vf && orc.valor != null) {
+                vf.value = String(Number(orc.valor).toFixed(2)).replace('.', ',');
+            }
+
+            form.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
         }
 
         // Botões de editar
@@ -690,17 +1011,26 @@ $produtosOrc = $produtosOrc ?? [];
 
 <!-- Modal de pré-visualização do PDF -->
 <div class="modal fade" id="modalPdf" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="modalPdfTitulo">Pré-visualização do orçamento</h5>
-                <button type="button" class="btn-close" data-close aria-label="Fechar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <div class="modal-body p-0">
-                <iframe id="pdfFrame" title="Pré-visualização do PDF" style="width:100%;height:72vh;border:0;background:var(--surface-2)"></iframe>
+            <div class="modal-body p-0 position-relative" style="min-height:60vh;background:var(--surface-2)">
+                <div id="pdfLoading" class="d-flex flex-column align-items-center justify-content-center position-absolute top-0 start-0 w-100 h-100" style="z-index:2;background:var(--surface-2)">
+                    <div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
+                    <div class="text-secondary small">Gerando PDF…</div>
+                </div>
+                <div id="pdfErro" class="d-none p-4 text-center">
+                    <p class="fw-semibold mb-2 text-danger">Não foi possível carregar o PDF neste modal.</p>
+                    <p class="small text-secondary mb-3" id="pdfErroMsg">Tente abrir em nova aba ou baixar o arquivo.</p>
+                    <a id="pdfErroLink" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="#">Abrir em nova aba</a>
+                </div>
+                <iframe id="pdfFrame" title="Pré-visualização do PDF" class="d-none" style="width:100%;height:72vh;border:0;background:#fff"></iframe>
             </div>
-            <div class="modal-footer">
-                <span class="small text-secondary me-auto">Se o PDF não aparecer neste celular/navegador, use “Abrir em nova aba”.</span>
+            <div class="modal-footer flex-wrap">
+                <span class="small text-secondary me-auto">Se o PDF não aparecer aqui, use “Abrir em nova aba”.</span>
                 <a id="pdfNovaAba" class="btn btn-outline-secondary" target="_blank" rel="noopener" href="#"><i class="bi bi-box-arrow-up-right"></i> Abrir em nova aba</a>
                 <a id="pdfBaixar" class="btn btn-success" href="#"><i class="bi bi-download"></i> Baixar PDF</a>
             </div>
@@ -709,21 +1039,122 @@ $produtosOrc = $produtosOrc ?? [];
 </div>
 
 <script>
-    (() => {
-        const frame = document.getElementById('pdfFrame');
-        const modal = document.getElementById('modalPdf');
-        if (!frame || !modal) return;
-        document.querySelectorAll('.btn-pdf').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = btn.dataset.pdfId;
-                const base = '?page=orcamento_pdf&id=' + encodeURIComponent(id);
-                document.getElementById('modalPdfTitulo').textContent = 'Orçamento #' + String(id).padStart(5, '0');
-                document.getElementById('pdfNovaAba').href = base;
-                document.getElementById('pdfBaixar').href = base + '&download=1';
-                frame.src = base;
-            });
+    (function() {
+        function pad5(n) {
+            return String(n).padStart(5, '0');
+        }
+
+        function openPdfModal(id) {
+            var modalEl = document.getElementById('modalPdf');
+            var frame = document.getElementById('pdfFrame');
+            var loading = document.getElementById('pdfLoading');
+            var erro = document.getElementById('pdfErro');
+            var erroMsg = document.getElementById('pdfErroMsg');
+            var erroLink = document.getElementById('pdfErroLink');
+            var titulo = document.getElementById('modalPdfTitulo');
+            var linkNova = document.getElementById('pdfNovaAba');
+            var linkBaixar = document.getElementById('pdfBaixar');
+            if (!modalEl || !frame) {
+                window.open('?page=orcamento_pdf&id=' + encodeURIComponent(id), '_blank');
+                return;
+            }
+
+            var base = '?page=orcamento_pdf&id=' + encodeURIComponent(id);
+            var urlDownload = base + '&download=1';
+
+            if (titulo) titulo.textContent = 'Orçamento #' + pad5(id);
+            if (linkNova) linkNova.href = base;
+            if (linkBaixar) linkBaixar.href = urlDownload;
+            if (erroLink) erroLink.href = base;
+
+            // UI inicial
+            if (loading) loading.classList.remove('d-none');
+            if (erro) erro.classList.add('d-none');
+            frame.classList.add('d-none');
+            if (frame.dataset.blobUrl) {
+                try {
+                    URL.revokeObjectURL(frame.dataset.blobUrl);
+                } catch (e) {}
+                frame.dataset.blobUrl = '';
+            }
+            frame.src = 'about:blank';
+
+            // Abre o modal (Bootstrap 5)
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            } else {
+                // fallback se o Bootstrap ainda não carregou
+                modalEl.classList.add('show');
+                modalEl.style.display = 'block';
+                modalEl.removeAttribute('aria-hidden');
+                document.body.classList.add('modal-open');
+            }
+
+            // Busca o PDF como blob (mais confiável no Chrome)
+            fetch(base, {
+                    credentials: 'same-origin'
+                })
+                .then(function(res) {
+                    var ctype = (res.headers.get('content-type') || '').toLowerCase();
+                    if (!res.ok) {
+                        return res.text().then(function(t) {
+                            throw new Error((t || ('HTTP ' + res.status)).slice(0, 300));
+                        });
+                    }
+                    if (ctype.indexOf('pdf') === -1 && ctype.indexOf('octet-stream') === -1) {
+                        return res.text().then(function(t) {
+                            throw new Error((t || 'Resposta não é um PDF.').slice(0, 300));
+                        });
+                    }
+                    return res.blob();
+                })
+                .then(function(blob) {
+                    var objUrl = URL.createObjectURL(blob);
+                    frame.dataset.blobUrl = objUrl;
+                    frame.src = objUrl;
+                    frame.classList.remove('d-none');
+                    if (loading) loading.classList.add('d-none');
+                })
+                .catch(function(err) {
+                    if (loading) loading.classList.add('d-none');
+                    if (erro) erro.classList.remove('d-none');
+                    if (erroMsg) {
+                        erroMsg.textContent = (err && err.message) ? err.message : 'Falha ao gerar o PDF.';
+                    }
+                    // fallback: tenta iframe direto
+                    frame.src = base;
+                    frame.classList.remove('d-none');
+                });
+        }
+
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest('.btn-pdf');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            var id = btn.getAttribute('data-pdf-id') || btn.dataset.pdfId;
+            if (!id) return;
+            openPdfModal(id);
         });
-        // libera memória ao fechar
-        modal.addEventListener('modal:hidden', () => { frame.src = 'about:blank'; });
+
+        var modalEl = document.getElementById('modalPdf');
+        if (modalEl) {
+            modalEl.addEventListener('hidden.bs.modal', function() {
+                var frame = document.getElementById('pdfFrame');
+                if (!frame) return;
+                if (frame.dataset.blobUrl) {
+                    try {
+                        URL.revokeObjectURL(frame.dataset.blobUrl);
+                    } catch (e) {}
+                    frame.dataset.blobUrl = '';
+                }
+                frame.src = 'about:blank';
+                frame.classList.add('d-none');
+                var loading = document.getElementById('pdfLoading');
+                var erro = document.getElementById('pdfErro');
+                if (loading) loading.classList.remove('d-none');
+                if (erro) erro.classList.add('d-none');
+            });
+        }
     })();
 </script>
