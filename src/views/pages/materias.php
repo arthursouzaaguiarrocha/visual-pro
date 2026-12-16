@@ -22,24 +22,18 @@
             $varItens = $varItens ?? [];
             $compCustos = $compCustos ?? [];
         ?>
-            <div class="panel mb-4">
-                <h5 class="fw-bold">Nova matéria-prima</h5>
-                <p class="small text-secondary">Cadastre motor, guias, lâmina, lona, metalon, parafuso, solda etc. com o custo unitário.</p>
-                <form method="post" class="row g-3">
-                    <input type="hidden" name="action" value="materia_save">
-                    <div class="col-md-4"><label class="form-label">Nome</label><input class="form-control" name="nome" required placeholder="Ex: Motor deslizante 1/3 CV"></div>
-                    <div class="col-md-3"><label class="form-label">Unidade</label>
-                        <select class="form-select" name="unidade">
-                            <?php foreach ($unMat as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach ?>
-                        </select>
-                    </div>
-                    <div class="col-md-3"><label class="form-label">Custo (R$)</label><input class="form-control" type="number" min="0" step="0.0001" name="custo" required placeholder="0,00"></div>
-                    <div class="col-md-2 d-flex align-items-end"><button class="btn btn-success w-100">Cadastrar</button></div>
-                </form>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaMateria"><i class="bi bi-plus-lg me-1"></i> Nova matéria-prima</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaComp"><i class="bi bi-plus-lg me-1"></i> Nova composição</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalOutrosCustos"><i class="bi bi-plus-lg me-1"></i> Outros custos</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaVariacao"><i class="bi bi-plus-lg me-1"></i> Nova variação</button>
             </div>
 
             <div class="panel mb-4">
-                <h5 class="fw-bold mb-3">Matérias-primas</h5>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold mb-0">Matérias-primas</h5>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaMateria"><i class="bi bi-plus-lg me-1"></i> Nova matéria-prima</button>
+                </div>
                 <div class="table-responsive">
                     <table class="table">
                         <thead>
@@ -100,58 +94,10 @@
             </div>
 
             <div class="panel mb-4">
-                <h5 class="fw-bold">Nova composição (receita do serviço)</h5>
-                <p class="small text-secondary">Ex.: Portão automático = motor + guias + lâminas. O preço de venda = custo das matérias + margem %.</p>
-                <form method="post" id="formComposicao" class="row g-3">
-                    <input type="hidden" name="action" value="composicao_save">
-                    <div class="col-md-4"><label class="form-label">Nome</label><input class="form-control" name="nome" required placeholder="Ex: Portão automático residencial"></div>
-                    <div class="col-md-3"><label class="form-label">Tipo</label>
-                        <select class="form-select" name="tipo"><?php foreach ($tiposComp as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach ?></select>
-                    </div>
-                    <div class="col-md-2"><label class="form-label">Unidade de venda</label>
-                        <select class="form-select" name="unidade">
-                            <option value="unidade">Unidade</option>
-                            <option value="m2">m²</option>
-                            <option value="metro_linear">Metro linear</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3"><label class="form-label">Margem de lucro (%)</label><input class="form-control" type="number" min="0" step="0.01" name="margem_percentual" value="30" required></div>
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">Matérias da composição</label>
-                        <div class="table-responsive">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th>Matéria</th>
-                                        <th>Qtd base</th>
-                                        <th>Como calcular</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="linhasComp"></tbody>
-                            </table>
-                        </div>
-                        <button type="button" class="btn btn-outline-success btn-sm" id="addLinhaComp">+ Matéria</button>
-                    </div>
-                    <div class="col-12"><button class="btn btn-success">Salvar composição</button></div>
-                </form>
-                <template id="tplLinhaComp">
-                    <tr>
-                        <td><select class="form-select" name="materia_id[]" required>
-                                <option value="">Selecione...</option>
-                                <?php foreach ($materias as $m): if (!(int)$m['ativo']) continue; ?>
-                                    <option value="<?= (int)$m['id'] ?>" data-custo="<?= e($m['custo']) ?>"><?= e($m['nome']) ?> — <?= money($m['custo']) ?></option>
-                                <?php endforeach ?>
-                            </select></td>
-                        <td><input class="form-control" type="number" min="0.0001" step="0.0001" name="mat_qtd[]" value="1" required></td>
-                        <td><select class="form-select" name="mat_modo[]"><?php foreach ($modos as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach ?></select></td>
-                        <td><button type="button" class="btn btn-sm btn-outline-danger btn-rm-comp">×</button></td>
-                    </tr>
-                </template>
-            </div>
-
-            <div class="panel">
-                <h5 class="fw-bold mb-3">Composições cadastradas</h5>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold mb-0">Composições cadastradas</h5>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaComp"><i class="bi bi-plus-lg me-1"></i> Nova composição</button>
+                </div>
                 <div class="table-responsive">
                     <table class="table">
                         <thead>
@@ -310,136 +256,51 @@
             </div>
 
             <div class="panel mb-4 mt-4">
-                <h5 class="fw-bold">Outros custos da composição</h5>
-                <p class="small text-secondary">Como no MubiSys: mão de obra, solda, instalação, acabamento fixo, taxa etc. Somam no <strong>custo</strong> antes da margem. Não são matérias-primas.</p>
-                <form method="post" class="row g-3">
-                    <input type="hidden" name="action" value="custo_extra_save">
-                    <div class="col-md-4">
-                        <label class="form-label">Composição</label>
-                        <select class="form-select" name="composicao_id" id="selCustoComp" required>
-                            <option value="">Selecione...</option>
-                            <?php foreach ($composicoes as $c): if (!(int)$c['ativo']) continue; ?>
-                                <option value="<?= (int)$c['id'] ?>"><?= e($c['nome']) ?></option>
-                            <?php endforeach ?>
-                        </select>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">Outros custos da composição</h5>
+                        <p class="small text-secondary mb-0">Mão de obra, solda, instalação, acabamento fixo etc. Somam no custo antes da margem.</p>
                     </div>
-                    <div class="col-12">
-                        <div class="table-responsive">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th>Descrição</th>
-                                        <th>Valor (R$ ou %)</th>
-                                        <th>Como calcular</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="linhasCusto"></tbody>
-                            </table>
-                        </div>
-                        <button type="button" class="btn btn-outline-success btn-sm" id="addLinhaCusto">+ Custo</button>
-                    </div>
-                    <div class="col-12"><button class="btn btn-success">Salvar outros custos</button></div>
-                </form>
-                <template id="tplLinhaCusto">
-                    <tr>
-                        <td><input class="form-control" name="custo_nome[]" placeholder="Ex: Mão de obra / Solda / Instalação" required></td>
-                        <td><input class="form-control" type="number" min="0" step="0.01" name="custo_valor[]" value="0" required></td>
-                        <td>
-                            <select class="form-select" name="custo_modo[]">
-                                <option value="fixo">Valor fixo (× qtd)</option>
-                                <option value="por_unidade">Por unidade</option>
-                                <option value="por_largura">× largura (m)</option>
-                                <option value="por_altura">× altura (m)</option>
-                                <option value="por_m2">× área (m²)</option>
-                                <option value="percentual_materias">% sobre custo das matérias</option>
-                            </select>
-                        </td>
-                        <td><button type="button" class="btn btn-sm btn-outline-danger btn-rm-custo">×</button></td>
-                    </tr>
-                </template>
-                <div class="mt-3">
-                    <h6 class="fw-semibold">Custos já salvos por composição</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalOutrosCustos"><i class="bi bi-plus-lg me-1"></i> Configurar custos</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Composição</th>
+                                <th>Custos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            $temC = false;
+                            foreach ($composicoes as $c):
+                                $cts = $compCustos[(int)$c['id']] ?? [];
+                                if (!$cts) continue;
+                                $temC = true;
+                                $lbl = ['fixo' => 'fixo', 'por_unidade' => 'unidade', 'por_largura' => '× largura', 'por_altura' => '× altura', 'por_m2' => '× m²', 'percentual_materias' => '% matérias'];
+                            ?>
                                 <tr>
-                                    <th>Composição</th>
-                                    <th>Custos</th>
+                                    <td><?= e($c['nome']) ?></td>
+                                    <td class="small"><?= e(implode(' · ', array_map(fn($x) => $x['nome'] . ' ' . money($x['valor']) . ' (' . ($lbl[$x['modo']] ?? $x['modo']) . ')', $cts))) ?></td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <?php
-                                $temC = false;
-                                foreach ($composicoes as $c):
-                                    $cts = $compCustos[(int)$c['id']] ?? [];
-                                    if (!$cts) continue;
-                                    $temC = true;
-                                    $lbl = ['fixo' => 'fixo', 'por_unidade' => 'unidade', 'por_largura' => '× largura', 'por_altura' => '× altura', 'por_m2' => '× m²', 'percentual_materias' => '% matérias'];
-                                ?>
-                                    <tr>
-                                        <td><?= e($c['nome']) ?></td>
-                                        <td class="small"><?= e(implode(' · ', array_map(fn($x) => $x['nome'] . ' ' . money($x['valor']) . ' (' . ($lbl[$x['modo']] ?? $x['modo']) . ')', $cts))) ?></td>
-                                    </tr>
-                                <?php endforeach ?>
-                                <?php if (!$temC): ?><tr>
-                                        <td colspan="2" class="text-secondary">Nenhum custo extra cadastrado.</td>
-                                    </tr><?php endif ?>
-                            </tbody>
-                        </table>
-                    </div>
+                            <?php endforeach ?>
+                            <?php if (!$temC): ?><tr>
+                                    <td colspan="2" class="text-secondary">Nenhum custo extra cadastrado.</td>
+                                </tr><?php endif ?>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <div class="panel mb-4 mt-4">
-                <h5 class="fw-bold">Variações da composição</h5>
-                <p class="small text-secondary">Ex.: Portão com motor <strong>com nobreak</strong> ou <strong>sem nobreak</strong>. A variação soma matérias extras sobre a composição base.</p>
-                <form method="post" class="row g-3" id="formVariacao">
-                    <input type="hidden" name="action" value="variacao_save">
-                    <div class="col-md-4">
-                        <label class="form-label">Composição base</label>
-                        <select class="form-select" name="composicao_id" required>
-                            <option value="">Selecione...</option>
-                            <?php foreach ($composicoes as $c): if (!(int)$c['ativo']) continue; ?>
-                                <option value="<?= (int)$c['id'] ?>"><?= e($c['nome']) ?></option>
-                            <?php endforeach ?>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Nome da variação</label>
-                        <input class="form-control" name="nome" required placeholder="Ex: Motor com nobreak">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Tipo</label>
-                        <select class="form-select" name="tipo">
-                            <option value="equipamento">Equipamento</option>
-                            <option value="acabamento">Acabamento</option>
-                            <option value="opcional" selected>Opcional</option>
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">Matérias extras da variação</label>
-                        <div class="table-responsive">
-                            <table class="table">
-                                <thead>
-                                    <tr>
-                                        <th>Matéria</th>
-                                        <th>Qtd base</th>
-                                        <th>Como calcular</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="linhasVar"></tbody>
-                            </table>
-                        </div>
-                        <button type="button" class="btn btn-outline-success btn-sm" id="addLinhaVar">+ Matéria</button>
-                    </div>
-                    <div class="col-12"><button class="btn btn-success">Salvar variação</button></div>
-                </form>
-            </div>
-
             <div class="panel">
-                <h5 class="fw-bold mb-3">Variações cadastradas</h5>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">Variações cadastradas</h5>
+                        <p class="small text-secondary mb-0">Ex.: Portão com motor com nobreak ou sem nobreak.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaVariacao"><i class="bi bi-plus-lg me-1"></i> Nova variação</button>
+                </div>
                 <div class="table-responsive">
                     <table class="table">
                         <thead>
@@ -480,6 +341,225 @@
                                 </tr><?php endif ?>
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- Modal: Nova matéria-prima -->
+            <div class="modal fade" id="modalNovaMateria" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form method="post">
+                            <input type="hidden" name="action" value="materia_save">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Nova matéria-prima</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="small text-secondary">Cadastre motor, guias, lâmina, lona, metalon, parafuso, solda etc. com o custo unitário.</p>
+                                <div class="mb-3"><label class="form-label">Nome</label><input class="form-control" name="nome" required placeholder="Ex: Motor deslizante 1/3 CV"></div>
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="form-label">Unidade</label>
+                                        <select class="form-select" name="unidade">
+                                            <?php foreach ($unMat as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6"><label class="form-label">Custo (R$)</label><input class="form-control" type="number" min="0" step="0.0001" name="custo" required placeholder="0,00"></div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button class="btn btn-primary" type="submit">Cadastrar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal: Nova composição -->
+            <div class="modal fade" id="modalNovaComp" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <form method="post" id="formComposicao" class="d-flex flex-column overflow-hidden">
+                            <input type="hidden" name="action" value="composicao_save">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Nova composição (receita do serviço)</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="small text-secondary">Ex.: Portão automático = motor + guias + lâminas. O preço de venda = custo das matérias + margem %.</p>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4"><label class="form-label">Nome</label><input class="form-control" name="nome" required placeholder="Ex: Portão automático residencial"></div>
+                                    <div class="col-md-3"><label class="form-label">Tipo</label>
+                                        <select class="form-select" name="tipo"><?php foreach ($tiposComp as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach ?></select>
+                                    </div>
+                                    <div class="col-md-2"><label class="form-label">Unidade de venda</label>
+                                        <select class="form-select" name="unidade">
+                                            <option value="unidade">Unidade</option>
+                                            <option value="m2">m²</option>
+                                            <option value="metro_linear">Metro linear</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3"><label class="form-label">Margem de lucro (%)</label><input class="form-control" type="number" min="0" step="0.01" name="margem_percentual" value="30" required></div>
+                                </div>
+                                <label class="form-label fw-semibold">Matérias da composição</label>
+                                <div class="table-responsive">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Matéria</th>
+                                                <th>Qtd base</th>
+                                                <th>Como calcular</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="linhasComp"></tbody>
+                                    </table>
+                                </div>
+                                <button type="button" class="btn btn-outline-success btn-sm mt-2" id="addLinhaComp">+ Matéria</button>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button class="btn btn-primary" type="submit">Salvar composição</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <template id="tplLinhaComp">
+                <tr>
+                    <td><select class="form-select" name="materia_id[]" required>
+                            <option value="">Selecione...</option>
+                            <?php foreach ($materias as $m): if (!(int)$m['ativo']) continue; ?>
+                                <option value="<?= (int)$m['id'] ?>" data-custo="<?= e($m['custo']) ?>"><?= e($m['nome']) ?> — <?= money($m['custo']) ?></option>
+                            <?php endforeach ?>
+                        </select></td>
+                    <td><input class="form-control" type="number" min="0.0001" step="0.0001" name="mat_qtd[]" value="1" required></td>
+                    <td><select class="form-select" name="mat_modo[]"><?php foreach ($modos as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach ?></select></td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger btn-rm-comp">×</button></td>
+                </tr>
+            </template>
+
+            <!-- Modal: Outros custos da composição -->
+            <div class="modal fade" id="modalOutrosCustos" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <form method="post" class="d-flex flex-column overflow-hidden">
+                            <input type="hidden" name="action" value="custo_extra_save">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Outros custos da composição</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="small text-secondary">Mão de obra, solda, instalação, acabamento fixo, taxa etc. Somam no <strong>custo</strong> antes da margem.</p>
+                                <div class="mb-3">
+                                    <label class="form-label">Composição</label>
+                                    <select class="form-select" name="composicao_id" id="selCustoComp" required>
+                                        <option value="">Selecione...</option>
+                                        <?php foreach ($composicoes as $c): if (!(int)$c['ativo']) continue; ?>
+                                            <option value="<?= (int)$c['id'] ?>"><?= e($c['nome']) ?></option>
+                                        <?php endforeach ?>
+                                    </select>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Descrição</th>
+                                                <th>Valor (R$ ou %)</th>
+                                                <th>Como calcular</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="linhasCusto"></tbody>
+                                    </table>
+                                </div>
+                                <button type="button" class="btn btn-outline-success btn-sm mt-2" id="addLinhaCusto">+ Custo</button>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button class="btn btn-primary" type="submit">Salvar outros custos</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <template id="tplLinhaCusto">
+                <tr>
+                    <td><input class="form-control" name="custo_nome[]" placeholder="Ex: Mão de obra / Solda / Instalação" required></td>
+                    <td><input class="form-control" type="number" min="0" step="0.01" name="custo_valor[]" value="0" required></td>
+                    <td>
+                        <select class="form-select" name="custo_modo[]">
+                            <option value="fixo">Valor fixo (× qtd)</option>
+                            <option value="por_unidade">Por unidade</option>
+                            <option value="por_largura">× largura (m)</option>
+                            <option value="por_altura">× altura (m)</option>
+                            <option value="por_m2">× área (m²)</option>
+                            <option value="percentual_materias">% sobre custo das matérias</option>
+                        </select>
+                    </td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger btn-rm-custo">×</button></td>
+                </tr>
+            </template>
+
+            <!-- Modal: Nova variação -->
+            <div class="modal fade" id="modalNovaVariacao" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <form method="post" id="formVariacao" class="d-flex flex-column overflow-hidden">
+                            <input type="hidden" name="action" value="variacao_save">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Variação da composição</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="small text-secondary">Ex.: Portão com motor <strong>com nobreak</strong> ou <strong>sem nobreak</strong>. A variação soma matérias extras sobre a composição base.</p>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Composição base</label>
+                                        <select class="form-select" name="composicao_id" required>
+                                            <option value="">Selecione...</option>
+                                            <?php foreach ($composicoes as $c): if (!(int)$c['ativo']) continue; ?>
+                                                <option value="<?= (int)$c['id'] ?>"><?= e($c['nome']) ?></option>
+                                            <?php endforeach ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Nome da variação</label>
+                                        <input class="form-control" name="nome" required placeholder="Ex: Motor com nobreak">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Tipo</label>
+                                        <select class="form-select" name="tipo">
+                                            <option value="equipamento">Equipamento</option>
+                                            <option value="acabamento">Acabamento</option>
+                                            <option value="opcional" selected>Opcional</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <label class="form-label fw-semibold">Matérias extras da variação</label>
+                                <div class="table-responsive">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Matéria</th>
+                                                <th>Qtd base</th>
+                                                <th>Como calcular</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="linhasVar"></tbody>
+                                    </table>
+                                </div>
+                                <button type="button" class="btn btn-outline-success btn-sm mt-2" id="addLinhaVar">+ Matéria</button>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button class="btn btn-primary" type="submit">Salvar variação</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
             <script>

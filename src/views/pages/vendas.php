@@ -1,53 +1,27 @@
-<?php $mesesPt = [1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril', 5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto', 9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'];
-            $ano = $ano ?? (int)date('Y');
-            $mes = $mes ?? date('m');
-            $de = $de ?? '';
-            $ate = $ate ?? '';
-            $vendasResumo = $vendasResumo ?? ['qtd' => 0, 'total' => 0, 'ticket' => 0];
-            $criadosResumo = $criadosResumo ?? ['qtd' => 0, 'total' => 0];
-            $recebidoPeriodo = $recebidoPeriodo ?? 0;
-            $caixaEntradas = $caixaEntradas ?? 0;
-            $vendasLista = $vendasLista ?? [];
-            $vendasPorMes = $vendasPorMes ?? [];
-            $vendasAnos = $vendasAnos ?? [(int)date('Y')];
-            $periodoLabel = $periodoLabel ?? '';
-        ?>
-            <div class="panel mb-4">
-                <h5 class="fw-bold mb-3">Filtrar período</h5>
-                <form method="get" class="row g-3 align-items-end">
-                    <input type="hidden" name="page" value="vendas">
-                    <div class="col-md-2">
-                        <label class="form-label">Ano</label>
-                        <select class="form-select" name="ano">
-                            <?php foreach ($vendasAnos as $y): ?>
-                                <option value="<?= (int)$y ?>" <?= (int)$y === (int)$ano ? 'selected' : '' ?>><?= (int)$y ?></option>
-                            <?php endforeach ?>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Mês</label>
-                        <select class="form-select" name="mes">
-                            <option value="todos" <?= $mes === 'todos' ? 'selected' : '' ?>>Ano inteiro</option>
-                            <?php for ($i = 1; $i <= 12; $i++): $mv = str_pad((string)$i, 2, '0', STR_PAD_LEFT); ?>
-                                <option value="<?= $mv ?>" <?= $mes === $mv ? 'selected' : '' ?>><?= $mesesPt[$i] ?></option>
-                            <?php endfor ?>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">De (opcional)</label>
-                        <input class="form-control" type="date" name="de" value="<?= e($de) ?>">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Até (opcional)</label>
-                        <input class="form-control" type="date" name="ate" value="<?= e($ate) ?>">
-                    </div>
-                    <div class="col-md-4 d-flex gap-2 align-items-end">
-                        <button class="btn btn-success" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
-                        <a class="btn btn-outline-secondary" href="?page=vendas">Mês atual</a>
-                    </div>
-                    <div class="col-12"><small class="text-secondary">Se preencher <strong>De</strong> e <strong>Até</strong>, o período personalizado tem prioridade sobre ano/mês. Vendas = orçamentos <strong>aprovados</strong> no período.</small></div>
-                </form>
-            </div>
+<?php
+$mesesPt = [1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril', 5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto', 9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'];
+$ano = $ano ?? (int)date('Y');
+$mes = $mes ?? date('m');
+$de = $de ?? '';
+$ate = $ate ?? '';
+$usarPeriodo = $usarPeriodo ?? ($de !== '' && $ate !== '');
+$vendasResumo = $vendasResumo ?? ['qtd' => 0, 'total' => 0, 'ticket' => 0];
+$criadosResumo = $criadosResumo ?? ['qtd' => 0, 'total' => 0];
+$recebidoPeriodo = $recebidoPeriodo ?? 0;
+$caixaEntradas = $caixaEntradas ?? 0;
+$vendasLista = $vendasLista ?? [];
+$vendasPorMes = $vendasPorMes ?? [];
+$vendasAnos = $vendasAnos ?? [(int)date('Y')];
+$periodoLabel = $periodoLabel ?? '';
+
+$pageName = 'vendas';
+$filtroAno = $usarPeriodo ? '' : (string)$ano;
+$filtroMes = $usarPeriodo ? '' : (string)$mes;
+$filtroDe = $de;
+$filtroAte = $ate;
+$anosDisponiveis = $vendasAnos;
+require __DIR__ . '/../partials/filtro_periodo.php';
+?>
 
             <div class="row g-3 mb-4">
                 <?php foreach (

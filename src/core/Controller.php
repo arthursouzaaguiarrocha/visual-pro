@@ -102,6 +102,7 @@ abstract class Controller
             'caixa' => 'Fluxo de caixa',
             'contas_receber' => 'Contas a receber',
             'contas_pagar' => 'Contas a pagar',
+            'cartoes' => 'Cartões de crédito',
             'usuarios' => 'Usuários',
             'vendas' => 'Vendas e relatórios',
         ][$page] ?? 'Dashboard';

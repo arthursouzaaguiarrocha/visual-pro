@@ -25,6 +25,7 @@ $pageFiles = [
     'caixa'           => 'caixa',
     'contas_receber'  => 'contas_receber',
     'contas_pagar'    => 'contas_pagar',
+    'cartoes'         => 'cartoes',
     'usuarios'        => 'usuarios',
 ];
 

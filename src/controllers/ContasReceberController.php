@@ -37,33 +37,161 @@ class ContasReceberController extends Controller
 
     public function pagar(): void
     {
+        $this->requireRole(['admin', 'vendedor']);
+        $id = (int)($_POST['id'] ?? 0);
+        $valorPagoAgora = round(dec_float($_POST['valor_pago'] ?? 0), 2);
+        $dataPag = trim((string)($_POST['data_pagamento'] ?? ''));
+        $dt = DateTime::createFromFormat('Y-m-d', $dataPag);
+        if (!$dt || $dt->format('Y-m-d') !== $dataPag) $dataPag = date('Y-m-d');
+        $registrarCaixa = !empty($_POST['registrar_caixa']);
 
-            $this->requireRole(['admin', 'vendedor']);
-            $id = (int)($_POST['id'] ?? 0);
-            $valorPagoAgora = (float)($_POST['valor_pago'] ?? 0);
-            $dataPag = $_POST['data_pagamento'] ?? date('Y-m-d');
-            $registrarCaixa = !empty($_POST['registrar_caixa']);
-            if ($id <= 0 || $valorPagoAgora <= 0) throw new RuntimeException('Informe um valor de pagamento válido.');
-            $this->pdo->beginTransaction();
-            $s = $this->pdo->prepare('SELECT * FROM contas_receber WHERE id=? FOR UPDATE');
-            $s->execute([$id]);
-            $c = $s->fetch();
-            if (!$c || $c['status'] === 'cancelado' || $c['status'] === 'pago') throw new RuntimeException('Conta inválida ou já finalizada.');
-            $novoPago = (float)$c['valor_pago'] + $valorPagoAgora;
-            if ($novoPago > (float)$c['valor'] + 0.009) throw new RuntimeException('Valor pago excede o total da conta.');
-            $status = $novoPago >= (float)$c['valor'] - 0.009 ? 'pago' : 'parcial';
-            $dataPagFinal = $status === 'pago' ? $dataPag : ($c['data_pagamento'] ?: $dataPag);
-            $upd = $this->pdo->prepare('UPDATE contas_receber SET valor_pago=?, status=?, data_pagamento=? WHERE id=?');
-            $upd->execute([$novoPago, $status, $dataPagFinal, $id]);
+        $tipos = ['recebimento' => 'Recebimento', 'sinal' => 'Sinal', 'adiantamento' => 'Adiantamento'];
+        $tipo = (string)($_POST['tipo'] ?? 'recebimento');
+        if (!isset($tipos[$tipo])) $tipo = 'recebimento';
+        $formas = ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'boleto', 'transferencia', 'cheque', 'outro'];
+        $forma = (string)($_POST['forma'] ?? '');
+        if (!in_array($forma, $formas, true)) $forma = null;
+        $obs = mb_substr(trim((string)($_POST['observacao'] ?? '')), 0, 255) ?: null;
+
+        if ($id <= 0 || $valorPagoAgora <= 0) throw new RuntimeException('Informe um valor de recebimento válido.');
+
+        $temHist = ensure_pagamentos_conta_receber($this->pdo);
+        $this->pdo->beginTransaction();
+        $s = $this->pdo->prepare('SELECT * FROM contas_receber WHERE id=? FOR UPDATE');
+        $s->execute([$id]);
+        $c = $s->fetch();
+        if (!$c || $c['status'] === 'cancelado' || $c['status'] === 'pago') throw new RuntimeException('Conta inválida ou já finalizada.');
+        $novoPago = round((float)$c['valor_pago'] + $valorPagoAgora, 2);
+        if ($novoPago > (float)$c['valor'] + 0.009) {
+            throw new RuntimeException('O valor excede o que falta receber (' . money(max(0, (float)$c['valor'] - (float)$c['valor_pago'])) . ').');
+        }
+        $status = $novoPago >= (float)$c['valor'] - 0.009 ? 'pago' : 'parcial';
+        $dataPagFinal = $status === 'pago' ? $dataPag : ($c['data_pagamento'] ?: $dataPag);
+        $upd = $this->pdo->prepare('UPDATE contas_receber SET valor_pago=?, status=?, data_pagamento=? WHERE id=?');
+        $upd->execute([$novoPago, $status, $dataPagFinal, $id]);
+
+        $caixaId = null;
+        if ($registrarCaixa) {
+            $descCaixa = $tipos[$tipo] . ': ' . $c['descricao'] . ($c['orcamento_id'] ? ' (Orç. #' . $c['orcamento_id'] . ')' : '');
+            $cx = $this->pdo->prepare('INSERT INTO movimentacoes_caixa(tipo,descricao,categoria,valor,data_movimento,usuario_id) VALUES(?,?,?,?,?,?)');
+            $cx->execute(['entrada', mb_substr($descCaixa, 0, 200), 'Contas a receber', $valorPagoAgora, $dataPag, $_SESSION['user']['id']]);
+            $caixaId = (int)$this->pdo->lastInsertId();
+        }
+        if ($temHist) {
+            $h = $this->pdo->prepare('INSERT INTO contas_receber_pagamentos(conta_id,valor,data_pagamento,tipo,forma,observacao,caixa_id,usuario_id) VALUES(?,?,?,?,?,?,?,?)');
+            $h->execute([$id, $valorPagoAgora, $dataPag, $tipo, $forma, $obs, $caixaId, $_SESSION['user']['id']]);
+        }
+        $this->pdo->commit();
+
+        $falta = max(0.0, (float)$c['valor'] - $novoPago);
+        flash($status === 'pago'
+            ? 'Conta quitada com sucesso.'
+            : $tipos[$tipo] . ' de ' . money($valorPagoAgora) . ' registrado. Ainda falta receber ' . money($falta) . '.');
+        go('contas_receber');
+    }
+
+    public function estornar(): void
+    {
+        $this->requireRole(['admin', 'vendedor']);
+        $pid = (int)($_POST['id'] ?? 0);
+        if ($pid <= 0) throw new RuntimeException('Recebimento inválido.');
+        if (!ensure_pagamentos_conta_receber($this->pdo)) throw new RuntimeException('Histórico de recebimentos indisponível.');
+
+        $this->pdo->beginTransaction();
+        $q = $this->pdo->prepare('SELECT * FROM contas_receber_pagamentos WHERE id=? FOR UPDATE');
+        $q->execute([$pid]);
+        $h = $q->fetch();
+        if (!$h) throw new RuntimeException('Recebimento não encontrado.');
+        $q = $this->pdo->prepare('SELECT * FROM contas_receber WHERE id=? FOR UPDATE');
+        $q->execute([$h['conta_id']]);
+        $c = $q->fetch();
+        if (!$c || $c['status'] === 'cancelado') throw new RuntimeException('Conta cancelada: não é possível estornar.');
+
+        $novoPago = max(0.0, round((float)$c['valor_pago'] - (float)$h['valor'], 2));
+        $status = $novoPago <= 0.009 ? 'pendente' : 'parcial';
+        $dataPag = null;
+        if ($status === 'parcial') {
+            $u = $this->pdo->prepare('SELECT MAX(data_pagamento) FROM contas_receber_pagamentos WHERE conta_id=? AND id<>?');
+            $u->execute([$h['conta_id'], $pid]);
+            $dataPag = $u->fetchColumn() ?: $c['data_pagamento'];
+        }
+        $this->pdo->prepare('UPDATE contas_receber SET valor_pago=?, status=?, data_pagamento=? WHERE id=?')
+            ->execute([$novoPago, $status, $dataPag, $h['conta_id']]);
+        if (!empty($h['caixa_id'])) {
+            $this->pdo->prepare('DELETE FROM movimentacoes_caixa WHERE id=?')->execute([$h['caixa_id']]);
+        }
+        $this->pdo->prepare('DELETE FROM contas_receber_pagamentos WHERE id=?')->execute([$pid]);
+        $this->pdo->commit();
+        flash('Recebimento de ' . money($h['valor']) . ' estornado' . (!empty($h['caixa_id']) ? ' (e removido do caixa).' : '.'));
+        go('contas_receber');
+    }
+
+    public function pagarLote(): void
+    {
+        $this->requireRole(['admin', 'vendedor']);
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])))));
+        if (!$ids) {
+            throw new RuntimeException('Selecione pelo menos uma conta para dar baixa.');
+        }
+
+        $dataPag = trim((string)($_POST['data_pagamento'] ?? ''));
+        $dt = DateTime::createFromFormat('Y-m-d', $dataPag);
+        if (!$dt || $dt->format('Y-m-d') !== $dataPag) {
+            $dataPag = date('Y-m-d');
+        }
+        $registrarCaixa = !empty($_POST['registrar_caixa']);
+        $formas = ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'boleto', 'transferencia', 'cheque', 'outro'];
+        $formaInput = (string)($_POST['forma'] ?? '');
+        $forma = in_array($formaInput, $formas, true) ? $formaInput : null;
+        $obs = mb_substr(trim((string)($_POST['observacao'] ?? '')), 0, 255) ?: 'Baixa em lote';
+
+        $temHist = ensure_pagamentos_conta_receber($this->pdo);
+        $this->pdo->beginTransaction();
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $st = $this->pdo->prepare("SELECT * FROM contas_receber WHERE id IN ($in) AND status IN ('pendente','parcial') FOR UPDATE");
+        $st->execute($ids);
+        $contas = $st->fetchAll();
+
+        $upd = $this->pdo->prepare("UPDATE contas_receber SET valor_pago=valor, status='pago', data_pagamento=? WHERE id=?");
+        $cx = $this->pdo->prepare('INSERT INTO movimentacoes_caixa(tipo,descricao,categoria,valor,data_movimento,usuario_id) VALUES(?,?,?,?,?,?)');
+        $hist = $temHist
+            ? $this->pdo->prepare('INSERT INTO contas_receber_pagamentos(conta_id,valor,data_pagamento,tipo,forma,observacao,caixa_id,usuario_id) VALUES(?,?,?,?,?,?,?,?)')
+            : null;
+
+        $qtd = 0;
+        $total = 0.0;
+        $uid = $this->userId();
+
+        foreach ($contas as $c) {
+            $cid = (int)$c['id'];
+            $falta = round((float)$c['valor'] - (float)$c['valor_pago'], 2);
+            if ($falta <= 0) {
+                continue;
+            }
+            $upd->execute([$dataPag, $cid]);
+
+            $caixaId = null;
             if ($registrarCaixa) {
                 $descCaixa = 'Recebimento: ' . $c['descricao'] . ($c['orcamento_id'] ? ' (Orç. #' . $c['orcamento_id'] . ')' : '');
-                $cx = $this->pdo->prepare('INSERT INTO movimentacoes_caixa(tipo,descricao,categoria,valor,data_movimento,usuario_id) VALUES(?,?,?,?,?,?)');
-                $cx->execute(['entrada', $descCaixa, 'Contas a receber', $valorPagoAgora, $dataPag, $_SESSION['user']['id']]);
+                $cx->execute(['entrada', mb_substr($descCaixa, 0, 200), 'Contas a receber', $falta, $dataPag, $uid]);
+                $caixaId = (int)$this->pdo->lastInsertId();
             }
-            $this->pdo->commit();
-            flash($status === 'pago' ? 'Conta quitada com sucesso.' : 'Pagamento parcial registrado.');
-            go('contas_receber');
 
+            if ($hist) {
+                $hist->execute([$cid, $falta, $dataPag, 'recebimento', $forma, $obs, $caixaId, $uid]);
+            }
+
+            $qtd++;
+            $total += $falta;
+        }
+
+        $this->pdo->commit();
+        if ($qtd === 0) {
+            flash('Nenhuma conta em aberto foi encontrada entre as selecionadas.', 'warning');
+        } else {
+            flash($qtd . ' conta(s) recebida(s) em lote (total: ' . money($total) . ').');
+        }
+        go('contas_receber');
     }
 
     public function cancelar(): void
@@ -131,7 +259,30 @@ class ContasReceberController extends Controller
         $model = new ContaReceber($this->pdo);
         $rows = $model->listar($filtro, $filtroAno, $filtroMes, $filtroDe, $filtroAte);
         $resumo = $model->resumo($filtroAno, $filtroMes, $filtroDe, $filtroAte);
+        $anosDisponiveis = array_map('intval', $this->pdo->query("
+            SELECT DISTINCT y FROM (
+                SELECT YEAR(data_vencimento) y FROM contas_receber WHERE data_vencimento IS NOT NULL
+                UNION
+                SELECT YEAR(data_pagamento) y FROM contas_receber WHERE data_pagamento IS NOT NULL
+            ) t WHERE y IS NOT NULL ORDER BY y DESC
+        ")->fetchAll(PDO::FETCH_COLUMN));
+        if (!$anosDisponiveis) $anosDisponiveis = [(int)date('Y')];
+        if ($filtroAno && !in_array((int)$filtroAno, $anosDisponiveis, true)) {
+            $anosDisponiveis[] = (int)$filtroAno;
+            rsort($anosDisponiveis);
+        }
         $clientes = $this->pdo->query('SELECT id,nome FROM clientes ORDER BY nome')->fetchAll();
+
+        $historico = [];
+        if ($rows && ensure_pagamentos_conta_receber($this->pdo)) {
+            $ids = array_map(static fn($r) => (int)$r['id'], $rows);
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $q = $this->pdo->prepare("SELECT * FROM contas_receber_pagamentos WHERE conta_id IN ($in) ORDER BY data_pagamento ASC, id ASC");
+            $q->execute($ids);
+            foreach ($q->fetchAll() as $h) {
+                $historico[(int)$h['conta_id']][] = $h;
+            }
+        }
 
         $this->renderApp('contas_receber', get_defined_vars());
     }

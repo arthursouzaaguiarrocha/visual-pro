@@ -375,26 +375,91 @@ class OrcamentosController extends Controller
             $check = $this->pdo->prepare("SELECT id FROM contas_receber WHERE orcamento_id=? AND status != 'cancelado' LIMIT 1");
             $check->execute([$id]);
             if (!$check->fetch()) {
-                $orc = $this->pdo->prepare('SELECT cliente_id, descricao, valor FROM orcamentos_cv WHERE id=?');
+                $orc = $this->pdo->prepare('SELECT o.cliente_id, o.descricao, o.valor, c.nome AS cliente_nome FROM orcamentos_cv o LEFT JOIN clientes c ON c.id=o.cliente_id WHERE o.id=?');
                 $orc->execute([$id]);
                 $o = $orc->fetch();
                 if ($o && (float)$o['valor'] > 0) {
-                    $venc = date('Y-m-d', strtotime('+30 days'));
-                    $ins = $this->pdo->prepare('INSERT INTO contas_receber(cliente_id,orcamento_id,descricao,valor,data_emissao,data_vencimento,usuario_id) VALUES(?,?,?,?,?,?,?)');
-                    $ins->execute([
-                        $o['cliente_id'],
-                        $id,
-                        'Orçamento #' . $id . ' — ' . mb_substr((string)$o['descricao'], 0, 180),
-                        $o['valor'],
-                        date('Y-m-d'),
-                        $venc,
-                        $_SESSION['user']['id']
-                    ]);
+                    $valorTotal = round((float)$o['valor'], 2);
+                    $sinal = round(dec_float($_POST['sinal'] ?? 0), 2);
+                    if ($sinal > $valorTotal) $sinal = $valorTotal;
+
+                    $registrarCaixa = !isset($_POST['sinal']) ? false : !empty($_POST['registrar_caixa_sinal']);
+                    $dataSinal = trim((string)($_POST['data_sinal'] ?? date('Y-m-d')));
+                    $dtSinal = DateTime::createFromFormat('Y-m-d', $dataSinal);
+                    if (!$dtSinal || $dtSinal->format('Y-m-d') !== $dataSinal) $dataSinal = date('Y-m-d');
+
+                    $parcelas = max(1, min(36, (int)($_POST['parcelas'] ?? 1)));
+                    $primeiroVenc = trim((string)($_POST['primeiro_vencimento'] ?? date('Y-m-d', strtotime('+30 days'))));
+                    $dtVenc = DateTime::createFromFormat('Y-m-d', $primeiroVenc);
+                    if (!$dtVenc || $dtVenc->format('Y-m-d') !== $primeiroVenc) {
+                        $primeiroVenc = date('Y-m-d', strtotime('+30 days'));
+                    }
+                    $periodicidade = ($_POST['periodicidade'] ?? 'mensal') === 'dias' ? 'dias' : 'mensal';
+                    $intervaloDias = max(1, min(365, (int)($_POST['intervalo_dias'] ?? 30)));
+
+                    $descBase = 'Orçamento #' . $id . ' — ' . mb_substr((string)$o['descricao'], 0, 150);
+                    $uid = $_SESSION['user']['id'];
+
+                    if ($sinal > 0) {
+                        $insSinal = $this->pdo->prepare("INSERT INTO contas_receber(cliente_id,orcamento_id,descricao,valor,valor_pago,status,data_emissao,data_vencimento,data_pagamento,observacoes,usuario_id) VALUES(?,?,?,?,?,'pago',?,?,?,?,?)");
+                        $insSinal->execute([
+                            $o['cliente_id'],
+                            $id,
+                            'Sinal · ' . $descBase,
+                            $sinal,
+                            $sinal,
+                            $dataSinal,
+                            $dataSinal,
+                            $dataSinal,
+                            'Sinal recebido na aprovação do orçamento #' . $id,
+                            $uid,
+                        ]);
+
+                        if ($registrarCaixa) {
+                            $descCaixa = 'Sinal Orç. #' . $id . (!empty($o['cliente_nome']) ? ' — ' . $o['cliente_nome'] : '');
+                            $cx = $this->pdo->prepare('INSERT INTO movimentacoes_caixa(tipo,descricao,categoria,valor,data_movimento,usuario_id) VALUES(?,?,?,?,?,?)');
+                            $cx->execute(['entrada', mb_substr($descCaixa, 0, 200), 'Vendas / Sinal', $sinal, $dataSinal, $uid]);
+                        }
+                    }
+
+                    $restante = round($valorTotal - $sinal, 2);
+                    if ($restante > 0.009) {
+                        $restCentavos = (int)round($restante * 100);
+                        $baseCentavos = intdiv($restCentavos, $parcelas);
+                        $restoCentavos = $restCentavos % $parcelas;
+
+                        $dataBase = new DateTimeImmutable($primeiroVenc);
+                        $diaMes = (int)$dataBase->format('d');
+                        $insParc = $this->pdo->prepare('INSERT INTO contas_receber(cliente_id,orcamento_id,descricao,valor,data_emissao,data_vencimento,usuario_id) VALUES(?,?,?,?,?,?,?)');
+
+                        for ($i = 0; $i < $parcelas; $i++) {
+                            if ($i === 0) {
+                                $dataParc = $dataBase;
+                            } elseif ($periodicidade === 'mensal') {
+                                $dataParc = $dataBase->modify('+' . $i . ' months');
+                                $ultimoDia = (int)$dataParc->format('t');
+                                $dataParc = $dataParc->setDate((int)$dataParc->format('Y'), (int)$dataParc->format('m'), min($diaMes, $ultimoDia));
+                            } else {
+                                $dataParc = $dataBase->modify('+' . ($i * $intervaloDias) . ' days');
+                            }
+                            $valParc = ($baseCentavos + ($i < $restoCentavos ? 1 : 0)) / 100;
+                            $sufixoParc = $parcelas > 1 ? ' (' . ($i + 1) . '/' . $parcelas . ')' : '';
+                            $insParc->execute([
+                                $o['cliente_id'],
+                                $id,
+                                mb_substr('Orçamento #' . $id . $sufixoParc . ' — ' . (string)$o['descricao'], 0, 200),
+                                number_format($valParc, 2, '.', ''),
+                                date('Y-m-d'),
+                                $dataParc->format('Y-m-d'),
+                                $uid,
+                            ]);
+                        }
+                    }
                 }
             }
         }
         $this->pdo->commit();
-        flash('Status atualizado' . ($status === 'aprovado' ? ' e ordem de serviço + conta a receber criadas.' : ($status === 'cancelado' && $atual === 'aprovado' ? '; OS e conta a receber em aberto foram canceladas.' : '.')));
+        flash('Status atualizado' . ($status === 'aprovado' ? ' — ordem de serviço e financeiro gerados com sucesso.' : ($status === 'cancelado' && $atual === 'aprovado' ? '; OS e conta a receber em aberto foram canceladas.' : '.')));
         go('orcamentos');
     }
 
@@ -405,7 +470,7 @@ class OrcamentosController extends Controller
 
         ensure_orcamento_desconto($this->pdo);
         $rows = $this->pdo->query('SELECT o.*,c.nome cliente FROM orcamentos_cv o JOIN clientes c ON c.id=o.cliente_id ORDER BY o.id DESC')->fetchAll();
-        $clientes = $this->pdo->query('SELECT id,nome FROM clientes ORDER BY nome')->fetchAll();
+        $clientes = $this->pdo->query('SELECT id,nome,telefone FROM clientes ORDER BY nome')->fetchAll();
         $produtosOrc = $this->pdo->query('SELECT id,nome,unidade,preco FROM produtos WHERE ativo=1 ORDER BY nome')->fetchAll();
         $composicoesOrc = $this->pdo->query("SELECT c.*, (
             SELECT COALESCE(SUM(

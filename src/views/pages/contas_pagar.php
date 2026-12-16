@@ -1,44 +1,16 @@
-<?php $periodoQuery = $periodoQuery ?? '';
-            $periodoLabel = $periodoLabel ?? 'Todos os períodos';
-            $filtroAno = $filtroAno ?? '';
-            $filtroMes = $filtroMes ?? '';
-            $filtroDe = $filtroDe ?? '';
-            $filtroAte = $filtroAte ?? '';
-            $anosOpts = range((int)date('Y'), (int)date('Y') - 6);
-            $mesesPt = [1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril', 5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto', 9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'];
-        ?>
-            <div class="panel mb-4">
-                <h5 class="fw-bold mb-3">Filtrar período</h5>
-                <form method="get" class="row g-3 align-items-end">
-                    <input type="hidden" name="page" value="contas_pagar">
-                    <input type="hidden" name="filtro" value="<?= e($filtro ?? 'abertas') ?>">
-                    <div class="col-md-2">
-                        <label class="form-label">Ano</label>
-                        <select class="form-select" name="ano">
-                            <option value="">—</option>
-                            <?php foreach ($anosOpts as $y): ?>
-                                <option value="<?= $y ?>" <?= (string)$filtroAno === (string)$y ? 'selected' : '' ?>><?= $y ?></option>
-                            <?php endforeach ?>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Mês</label>
-                        <select class="form-select" name="mes">
-                            <option value="todos" <?= $filtroMes === 'todos' || $filtroMes === '' ? 'selected' : '' ?>>Ano inteiro</option>
-                            <?php for ($i = 1; $i <= 12; $i++): $mv = str_pad((string)$i, 2, '0', STR_PAD_LEFT); ?>
-                                <option value="<?= $mv ?>" <?= $filtroMes === $mv ? 'selected' : '' ?>><?= $mesesPt[$i] ?></option>
-                            <?php endfor ?>
-                        </select>
-                    </div>
-                    <div class="col-md-2"><label class="form-label">De</label><input class="form-control" type="date" name="de" value="<?= e((string)$filtroDe) ?>"></div>
-                    <div class="col-md-2"><label class="form-label">Até</label><input class="form-control" type="date" name="ate" value="<?= e((string)$filtroAte) ?>"></div>
-                    <div class="col-md-4 d-flex gap-2 flex-wrap align-items-end">
-                        <button class="btn btn-success" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
-                        <a class="btn btn-outline-secondary" href="?page=contas_pagar&filtro=<?= e($filtro ?? 'abertas') ?>">Limpar período</a>
-                    </div>
-                    <div class="col-12"><small class="text-secondary">Período ativo: <strong><?= e($periodoLabel) ?></strong>. Datas personalizadas têm prioridade. A lista usa vencimento (ou data de pagamento em “Pagas”).</small></div>
-                </form>
-            </div>
+<?php
+$periodoQuery = $periodoQuery ?? '';
+$periodoLabel = $periodoLabel ?? 'Todos os períodos';
+$filtroAno = $filtroAno ?? '';
+$filtroMes = $filtroMes ?? '';
+$filtroDe = $filtroDe ?? '';
+$filtroAte = $filtroAte ?? '';
+$cartoesCredito = $cartoesCredito ?? [];
+$cartaoFiltroRaw = $cartaoFiltroRaw ?? '';
+$cartaoQuery = $cartaoFiltroRaw !== '' ? '&cartao_id=' . urlencode($cartaoFiltroRaw) : '';
+$pageName = 'contas_pagar';
+require __DIR__ . '/../partials/filtro_periodo.php';
+?>
             <div class="row g-3 mb-4">
                 <?php foreach (
                     [
@@ -58,65 +30,55 @@
                     </div>
                 <?php endforeach ?>
             </div>
-            <div class="panel mb-4">
-                <h5 class="fw-bold">Nova conta a pagar</h5>
-                <form method="post" class="row g-3" id="formContaPagar">
-                    <input type="hidden" name="action" value="conta_pagar_save">
-                    <div class="col-md-3"><label class="form-label">Fornecedor</label><input class="form-control" name="fornecedor" placeholder="Opcional"></div>
-                    <div class="col-md-4"><label class="form-label">Descrição</label><input class="form-control" name="descricao" required placeholder="Ex: Aluguel, material..."></div>
-                    <div class="col-md-2"><label class="form-label">Categoria</label><input class="form-control" name="categoria" placeholder="Despesa, material..."></div>
-                    <div class="col-md-3"><label class="form-label">Valor total (R$)</label><input class="form-control" name="valor" id="cpValor" type="number" min="0.01" step="0.01" required></div>
-                    <div class="col-md-3"><label class="form-label">Emissão</label><input class="form-control" name="data_emissao" type="date" value="<?= date('Y-m-d') ?>" required></div>
-                    <div class="col-md-3"><label class="form-label">1º vencimento</label><input class="form-control" name="data_vencimento" id="cpVencimento" type="date" value="<?= date('Y-m-d', strtotime('+30 days')) ?>" required></div>
-                    <div class="col-md-2"><label class="form-label">Qtd. parcelas</label><input class="form-control" name="parcelas" id="cpParcelas" type="number" min="1" max="120" value="1" required></div>
-                    <div class="col-md-2">
-                        <label class="form-label">Periodicidade</label>
-                        <select class="form-select" name="periodicidade" id="cpPeriodicidade">
-                            <option value="mensal" selected>Mensal (mesmo dia)</option>
-                            <option value="personalizado">Personalizado (dias)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2" id="cpIntervaloWrap">
-                        <label class="form-label">Intervalo (dias)</label>
-                        <input class="form-control" name="intervalo_dias" id="cpIntervaloDias" type="number" min="1" max="365" value="30" title="Usado só no modo personalizado">
-                    </div>
-                    <div class="col-md-3"><label class="form-label">Modo de pagamento</label>
-                        <select class="form-select" name="modo_pagamento">
-                            <option value="pix">PIX</option>
-                            <option value="dinheiro">Dinheiro</option>
-                            <option value="cartao_credito">Cartão de crédito</option>
-                            <option value="cartao_debito">Cartão de débito</option>
-                            <option value="boleto">Boleto</option>
-                            <option value="transferencia">Transferência bancária</option>
-                            <option value="debito_automatico">Débito automático</option>
-                            <option value="cheque">Cheque</option>
-                            <option value="outro">Outro</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6"><label class="form-label">Observações</label><input class="form-control" name="observacoes" placeholder="Opcional"></div>
-                    <div class="col-12">
-                        <div class="parcelas-preview" id="cpPreview" style="display:none">
-                            <h6>Prévia das parcelas</h6>
-                            <div class="parcelas-preview-list" id="cpPreviewList"></div>
-                        </div>
-                    </div>
-                    <div class="col-12"><small class="text-secondary">O valor informado é o total e será dividido entre as parcelas. Cada parcela fica com vencimento próprio e pode ser paga separadamente.</small></div>
-                    <div class="col-12"><button class="btn btn-success" type="submit">Cadastrar conta</button></div>
-                </form>
-            </div>
             <div class="panel">
                 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                    <h5 class="fw-bold mb-0">Lista de contas</h5>
-                    <div class="btn-group btn-group-sm">
-                        <?php foreach (['abertas' => 'Abertas', 'vencidas' => 'Vencidas', 'pagas' => 'Pagas', 'canceladas' => 'Canceladas', 'todas' => 'Todas'] as $k => $lab): ?>
-                            <a class="btn btn-outline-primary <?= ($filtro ?? 'abertas') === $k ? 'active' : '' ?>" href="?page=contas_pagar&filtro=<?= $k ?><?= $periodoQuery ?>"><?= $lab ?></a>
-                        <?php endforeach ?>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h5 class="fw-bold mb-0">Lista de contas</h5>
+                        <button type="button" class="btn btn-primary btn-sm no-print" data-bs-toggle="modal" data-bs-target="#modalNovaContaPagar">
+                            <i class="bi bi-plus-lg me-1"></i> Nova conta a pagar
+                        </button>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 no-print">
+                        <form method="get" class="d-inline-flex align-items-center gap-1">
+                            <input type="hidden" name="page" value="contas_pagar">
+                            <input type="hidden" name="filtro" value="<?= e($filtro ?? 'abertas') ?>">
+                            <?php if ($filtroAno): ?><input type="hidden" name="ano" value="<?= e($filtroAno) ?>"><?php endif ?>
+                            <?php if ($filtroMes): ?><input type="hidden" name="mes" value="<?= e($filtroMes) ?>"><?php endif ?>
+                            <?php if ($filtroDe): ?><input type="hidden" name="de" value="<?= e($filtroDe) ?>"><?php endif ?>
+                            <?php if ($filtroAte): ?><input type="hidden" name="ate" value="<?= e($filtroAte) ?>"><?php endif ?>
+                            <select class="form-select form-select-sm" name="cartao_id" onchange="this.form.submit()" title="Filtrar por cartão de crédito">
+                                <option value="">Todos os modos</option>
+                                <option value="todos_cartoes" <?= $cartaoFiltroRaw === 'todos_cartoes' ? 'selected' : '' ?>>Só Cartão de crédito</option>
+                                <?php foreach ($cartoesCredito as $cc): ?>
+                                    <option value="<?= (int)$cc['id'] ?>" <?= (string)$cartaoFiltroRaw === (string)(int)$cc['id'] ? 'selected' : '' ?>>
+                                        Cartão: <?= e($cc['nome']) ?><?= !empty($cc['ultimos_digitos']) ? ' •••• ' . e($cc['ultimos_digitos']) : '' ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                        </form>
+                        <div class="btn-group btn-group-sm">
+                            <?php foreach (['abertas' => 'Abertas', 'vencidas' => 'Vencidas', 'pagas' => 'Pagas', 'canceladas' => 'Canceladas', 'todas' => 'Todas'] as $k => $lab): ?>
+                                <a class="btn btn-outline-primary <?= ($filtro ?? 'abertas') === $k ? 'active' : '' ?>" href="?page=contas_pagar&filtro=<?= $k ?><?= $periodoQuery ?><?= $cartaoQuery ?>"><?= $lab ?></a>
+                            <?php endforeach ?>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-primary d-none d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 mb-3 no-print lote-bar" id="loteBar">
+                    <div class="small fw-semibold">
+                        <span id="loteQtd">0</span> conta(s) selecionada(s) · Total a baixar: <strong id="loteTotal">R$ 0,00</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="loteLimpar">Limpar seleção</button>
+                        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalBaixaLote">
+                            <i class="bi bi-check2-all me-1"></i> Baixar selecionadas
+                        </button>
                     </div>
                 </div>
                 <div class="table-responsive">
                     <table class="table align-middle">
                         <thead>
                             <tr>
+                                <th class="no-print" style="width:36px;"><input type="checkbox" class="form-check-input" id="chkLoteTodos" title="Selecionar todas as contas visíveis"></th>
                                 <th>#</th>
                                 <th>Fornecedor</th>
                                 <th>Descrição / parcela</th>
@@ -131,10 +93,11 @@
                         </thead>
                         <tbody>
                             <?php if (empty($rows)): ?><tr>
-                                    <td colspan="10" class="text-secondary">Nenhuma conta neste filtro.</td>
+                                    <td colspan="11" class="text-secondary">Nenhuma conta neste filtro.</td>
                                 </tr><?php endif ?>
                             <?php foreach ($rows as $r):
                                 $saldo = (float)$r['valor'] - (float)$r['valor_pago'];
+                                $abertaLote = in_array($r['status'], ['pendente', 'parcial'], true) && $saldo > 0.009;
                                 $vencido = in_array($r['status'], ['pendente', 'parcial'], true) && $r['data_vencimento'] < date('Y-m-d');
                                 $badge = match ($r['status']) {
                                     'pago' => 'success',
@@ -144,10 +107,21 @@
                                 };
                             ?>
                                 <tr class="<?= $vencido ? 'table-danger' : '' ?>">
+                                    <td class="no-print">
+                                        <?php if ($abertaLote): ?>
+                                            <input type="checkbox" class="form-check-input chk-lote-item" value="<?= (int)$r['id'] ?>" data-saldo="<?= number_format($saldo, 2, '.', '') ?>" aria-label="Selecionar conta #<?= (int)$r['id'] ?>">
+                                        <?php endif ?>
+                                    </td>
                                     <td><?= (int)$r['id'] ?></td>
                                     <td><?= e($r['fornecedor'] ?? '—') ?></td>
                                     <td>
                                         <?= e($r['descricao']) ?>
+                                        <?php if (!empty($r['fatura_competencia']) && !empty($r['cartao_id'])): ?>
+                                            <div class="small mt-1">
+                                                <span class="badge text-bg-primary">Fatura</span>
+                                                <a class="text-decoration-none ms-1" href="?page=cartoes&cartao_id=<?= (int)$r['cartao_id'] ?>">Ver compras do cartão</a>
+                                            </div>
+                                        <?php endif ?>
                                         <?php if (!empty($r['total_parcelas']) && (int)$r['total_parcelas'] > 1): ?>
                                             <div class="parcela-info">
                                                 <span class="badge text-bg-info"><?= (int)$r['numero_parcela'] ?>/<?= (int)$r['total_parcelas'] ?></span>
@@ -178,6 +152,9 @@
                                     <td><?php
                                         $modos = ['pix' => 'PIX', 'dinheiro' => 'Dinheiro', 'cartao_credito' => 'Crédito', 'cartao_debito' => 'Débito', 'boleto' => 'Boleto', 'transferencia' => 'Transferência', 'debito_automatico' => 'Déb. auto', 'cheque' => 'Cheque', 'outro' => 'Outro'];
                                         echo e($modos[$r['modo_pagamento'] ?? 'pix'] ?? '—');
+                                        if (!empty($r['cartao_nome'])):
+                                            echo '<div class="small text-primary fw-semibold">' . e($r['cartao_nome']) . (!empty($r['cartao_digitos']) ? ' •••• ' . e($r['cartao_digitos']) : '') . '</div>';
+                                        endif;
                                         ?></td>
                                     <td><span class="badge text-bg-<?= $badge ?>"><?= ucfirst($r['status']) ?></span></td>
                                     <td>
@@ -330,7 +307,60 @@
                         </div>
                     </div>
                 <?php endforeach ?>
-                <script>
+                <div class="modal fade" id="modalBaixaLote" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="formBaixaLote">
+                <input type="hidden" name="action" value="conta_pagar_pagar_lote">
+                <div id="loteHiddenIds"></div>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Dar baixa nas contas selecionadas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small mb-3" id="loteModalResumo"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="loteDataPag">Data do pagamento</label>
+                            <input class="form-control" type="date" name="data_pagamento" id="loteDataPag" value="<?= date('Y-m-d') ?>" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="loteFormaPag">Forma de pagamento</label>
+                            <select class="form-select" name="forma" id="loteFormaPag">
+                                <option value="">Manter a de cada conta</option>
+                                <option value="pix">PIX</option>
+                                <option value="dinheiro">Dinheiro</option>
+                                <option value="cartao_credito">Cartão de crédito</option>
+                                <option value="cartao_debito">Cartão de débito</option>
+                                <option value="boleto">Boleto</option>
+                                <option value="transferencia">Transferência</option>
+                                <option value="debito_automatico">Débito automático</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="outro">Outro</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="loteObsPag">Observação <span class="text-secondary small">(opcional)</span></label>
+                            <input class="form-control" name="observacao" id="loteObsPag" maxlength="255" placeholder="Ex: Pagamento em lote">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="registrar_caixa" value="1" id="loteRegistrarCaixa" checked>
+                                <label class="form-check-label small fw-semibold" for="loteRegistrarCaixa">Lançar as saídas no Caixa automaticamente</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check2-all me-1"></i> Confirmar baixa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
                     document.querySelectorAll('[data-restante]').forEach(btn => {
                         btn.addEventListener('click', () => {
                             const campo = document.getElementById(btn.dataset.alvo);
@@ -340,3 +370,145 @@
                 </script>
             </div>
 
+
+<div class="modal fade" id="modalNovaContaPagar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <form method="post" id="formContaPagar" class="d-flex flex-column overflow-hidden">
+                <input type="hidden" name="action" value="conta_pagar_save">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nova conta a pagar</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4"><label class="form-label">Fornecedor</label><input class="form-control" name="fornecedor" placeholder="Opcional"></div>
+                        <div class="col-md-5"><label class="form-label">Descrição</label><input class="form-control" name="descricao" required placeholder="Ex: Aluguel, material..."></div>
+                        <div class="col-md-3"><label class="form-label">Categoria</label><input class="form-control" name="categoria" placeholder="Despesa, material..."></div>
+                        <div class="col-md-4"><label class="form-label">Valor total (R$)</label><input class="form-control" name="valor" id="cpValor" type="number" min="0.01" step="0.01" required></div>
+                        <div class="col-md-4"><label class="form-label">Emissão</label><input class="form-control" name="data_emissao" type="date" value="<?= date('Y-m-d') ?>" required></div>
+                        <div class="col-md-4"><label class="form-label">1º vencimento</label><input class="form-control" name="data_vencimento" id="cpVencimento" type="date" value="<?= date('Y-m-d', strtotime('+30 days')) ?>" required></div>
+                        <div class="col-md-3"><label class="form-label">Qtd. parcelas</label><input class="form-control" name="parcelas" id="cpParcelas" type="number" min="1" max="120" value="1" required></div>
+                        <div class="col-md-4">
+                            <label class="form-label">Periodicidade</label>
+                            <select class="form-select" name="periodicidade" id="cpPeriodicidade">
+                                <option value="mensal" selected>Mensal (mesmo dia)</option>
+                                <option value="personalizado">Personalizado (dias)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5" id="cpIntervaloWrap">
+                            <label class="form-label">Intervalo (dias)</label>
+                            <input class="form-control" name="intervalo_dias" id="cpIntervaloDias" type="number" min="1" max="365" value="30" title="Usado só no modo personalizado">
+                        </div>
+                        <div class="col-md-5"><label class="form-label">Modo de pagamento</label>
+                            <select class="form-select" name="modo_pagamento" id="cpModoPagamento">
+                                <option value="pix">PIX</option>
+                                <option value="dinheiro">Dinheiro</option>
+                                <option value="cartao_credito">Cartão de crédito</option>
+                                <option value="cartao_debito">Cartão de débito</option>
+                                <option value="boleto">Boleto</option>
+                                <option value="transferencia">Transferência bancária</option>
+                                <option value="debito_automatico">Débito automático</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="outro">Outro</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7 d-none" id="cpCartaoWrap">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label class="form-label mb-1" for="cpCartaoSelect">Cartão de crédito</label>
+                                <a class="small text-decoration-none" href="?page=cartoes">+ Cadastrar cartão</a>
+                            </div>
+                            <select class="form-select" name="cartao_id" id="cpCartaoSelect">
+                                <option value="">— Selecione o cartão —</option>
+                                <?php foreach ($cartoesCredito as $cc): if (!(int)$cc['ativo']) continue; ?>
+                                    <option value="<?= (int)$cc['id'] ?>"><?= e($cc['nome']) ?><?= !empty($cc['ultimos_digitos']) ? ' (•••• ' . e($cc['ultimos_digitos']) . ')' : '' ?></option>
+                                <?php endforeach ?>
+                            </select>
+                            <div class="form-text">Para compras parceladas no cartão, lance em <a href="?page=cartoes">Cartões de crédito</a> que a fatura aparece aqui somada.</div>
+                        </div>
+                        <div class="col-12"><label class="form-label">Observações</label><input class="form-control" name="observacoes" placeholder="Opcional"></div>
+                        <div class="col-12">
+                            <div class="parcelas-preview" id="cpPreview" style="display:none">
+                                <h6>Prévia das parcelas</h6>
+                                <div class="parcelas-preview-list" id="cpPreviewList"></div>
+                            </div>
+                        </div>
+                        <div class="col-12"><small class="text-secondary">O valor informado é o total e será dividido entre as parcelas. Cada parcela fica com vencimento próprio e pode ser paga separadamente.</small></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button class="btn btn-primary" type="submit">Cadastrar conta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="modalBaixaLote" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="formBaixaLote">
+                <input type="hidden" name="action" value="conta_pagar_pagar_lote">
+                <div id="loteHiddenIds"></div>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Dar baixa nas contas selecionadas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small mb-3" id="loteModalResumo"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="loteDataPag">Data do pagamento</label>
+                            <input class="form-control" type="date" name="data_pagamento" id="loteDataPag" value="<?= date('Y-m-d') ?>" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="loteFormaPag">Forma de pagamento</label>
+                            <select class="form-select" name="forma" id="loteFormaPag">
+                                <option value="">Manter a de cada conta</option>
+                                <option value="pix">PIX</option>
+                                <option value="dinheiro">Dinheiro</option>
+                                <option value="cartao_credito">Cartão de crédito</option>
+                                <option value="cartao_debito">Cartão de débito</option>
+                                <option value="boleto">Boleto</option>
+                                <option value="transferencia">Transferência</option>
+                                <option value="debito_automatico">Débito automático</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="outro">Outro</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="loteObsPag">Observação <span class="text-secondary small">(opcional)</span></label>
+                            <input class="form-control" name="observacao" id="loteObsPag" maxlength="255" placeholder="Ex: Pagamento em lote">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="registrar_caixa" value="1" id="loteRegistrarCaixa" checked>
+                                <label class="form-check-label small fw-semibold" for="loteRegistrarCaixa">Lançar as saídas no Caixa automaticamente</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check2-all me-1"></i> Confirmar baixa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const modo = document.getElementById('cpModoPagamento');
+        const wrap = document.getElementById('cpCartaoWrap');
+        const sel = document.getElementById('cpCartaoSelect');
+        if (!modo || !wrap) return;
+        function toggleCartao() {
+            const isCred = modo.value === 'cartao_credito';
+            wrap.classList.toggle('d-none', !isCred);
+            if (!isCred && sel) sel.value = '';
+        }
+        modo.addEventListener('change', toggleCartao);
+        toggleCartao();
+    })();
+</script>

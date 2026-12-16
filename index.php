@@ -21,6 +21,7 @@ $routes = [
     'caixa'           => __DIR__ . '/src/core/application.php',
     'contas_receber'  => __DIR__ . '/src/core/application.php',
     'contas_pagar'    => __DIR__ . '/src/core/application.php',
+    'cartoes'         => __DIR__ . '/src/core/application.php',
     'usuarios'        => __DIR__ . '/src/core/application.php',
     'orcamento_pdf'   => __DIR__ . '/src/controllers/OrcamentoPdfController.php',
     'os_print'        => __DIR__ . '/src/controllers/OsPrintController.php',
@@ -32,4 +33,4 @@ if (!isset($routes[$page])) {
     exit;
 }
 
-require $routes[$page];
+require $routes[$page]; 

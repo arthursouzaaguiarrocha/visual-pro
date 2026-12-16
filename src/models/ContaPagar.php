@@ -23,22 +23,31 @@ final class ContaPagar
         return ['', []];
     }
 
-    public function listar(string $filtro = 'abertas', ?string $ano = null, ?string $mes = null, ?string $de = null, ?string $ate = null): array
+    public function listar(string $filtro = 'abertas', ?string $ano = null, ?string $mes = null, ?string $de = null, ?string $ate = null, ?int $cartaoId = null): array
     {
-        $sql = 'SELECT * FROM contas_pagar';
+        $sql = 'SELECT cp.*, cc.nome AS cartao_nome, cc.ultimos_digitos AS cartao_digitos
+                FROM contas_pagar cp
+                LEFT JOIN cartoes_credito cc ON cc.id = cp.cartao_id';
         $conds = [];
         $params = [];
         $statusWhere = [
-            'abertas' => "status IN ('pendente','parcial')",
-            'vencidas' => "status IN ('pendente','parcial') AND data_vencimento < CURRENT_DATE()",
-            'pagas' => "status='pago'",
-            'canceladas' => "status='cancelado'",
+            'abertas' => "cp.status IN ('pendente','parcial')",
+            'vencidas' => "cp.status IN ('pendente','parcial') AND cp.data_vencimento < CURRENT_DATE()",
+            'pagas' => "cp.status='pago'",
+            'canceladas' => "cp.status='cancelado'",
         ];
         if (isset($statusWhere[$filtro])) {
             $conds[] = $statusWhere[$filtro];
         }
 
-        $campo = ($filtro === 'pagas') ? 'COALESCE(data_pagamento, data_vencimento)' : 'data_vencimento';
+        if ($cartaoId === -1) {
+            $conds[] = "cp.modo_pagamento = 'cartao_credito'";
+        } elseif ($cartaoId !== null && $cartaoId > 0) {
+            $conds[] = 'cp.cartao_id = ?';
+            $params[] = $cartaoId;
+        }
+
+        $campo = ($filtro === 'pagas') ? 'COALESCE(cp.data_pagamento, cp.data_vencimento)' : 'cp.data_vencimento';
         [$pSql, $pParams] = $this->periodoClause($campo, $ano, $mes, $de, $ate);
         if ($pSql !== '') {
             $conds[] = $pSql;
@@ -48,7 +57,7 @@ final class ContaPagar
         if ($conds) {
             $sql .= ' WHERE ' . implode(' AND ', $conds);
         }
-        $sql .= " ORDER BY FIELD(status,'pendente','parcial','pago','cancelado'), data_vencimento ASC, id DESC LIMIT 500";
+        $sql .= " ORDER BY FIELD(cp.status,'pendente','parcial','pago','cancelado'), cp.data_vencimento ASC, cp.id DESC LIMIT 500";
         $st = $this->pdo->prepare($sql);
         $st->execute($params);
         return $st->fetchAll();

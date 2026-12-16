@@ -7,6 +7,7 @@ class ContasPagarController extends Controller
     {
 
             $this->requireRole(['admin']);
+            ensure_cartoes_credito($this->pdo);
             $fornecedor = trim($_POST['fornecedor'] ?? '') ?: null;
             $desc = trim($_POST['descricao'] ?? '');
             $categoria = trim($_POST['categoria'] ?? '') ?: null;
@@ -17,6 +18,7 @@ class ContasPagarController extends Controller
             $parcelas = max(1, min(120, (int)($_POST['parcelas'] ?? 1)));
             $modoPagamento = $_POST['modo_pagamento'] ?? 'pix';
             $modosPagamento = ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'boleto', 'transferencia', 'debito_automatico', 'cheque', 'outro'];
+            $cartaoId = ($modoPagamento === 'cartao_credito') ? ((int)($_POST['cartao_id'] ?? 0) ?: null) : null;
             $periodicidade = $_POST['periodicidade'] ?? 'mensal';
             if (!in_array($periodicidade, ['mensal', 'personalizado'], true)) $periodicidade = 'mensal';
             $intervaloDias = max(1, min(365, (int)($_POST['intervalo_dias'] ?? 30)));
@@ -31,7 +33,7 @@ class ContasPagarController extends Controller
             $valorCentavos = (int)round($valor * 100);
             $baseCentavos = intdiv($valorCentavos, $parcelas);
             $restoCentavos = $valorCentavos % $parcelas;
-            $s = $this->pdo->prepare('INSERT INTO contas_pagar(fornecedor,descricao,categoria,valor,data_emissao,data_vencimento,observacoes,usuario_id,parcelamento_id,numero_parcela,total_parcelas,periodicidade,intervalo_dias,modo_pagamento) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $s = $this->pdo->prepare('INSERT INTO contas_pagar(fornecedor,descricao,categoria,valor,data_emissao,data_vencimento,observacoes,usuario_id,parcelamento_id,numero_parcela,total_parcelas,periodicidade,intervalo_dias,modo_pagamento,cartao_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $this->pdo->beginTransaction();
             $dataBase = new DateTimeImmutable($venc);
             $diaMes = (int)$dataBase->format('d');
@@ -50,7 +52,7 @@ class ContasPagarController extends Controller
                 }
                 $valorParcela = ($baseCentavos + ($i < $restoCentavos ? 1 : 0)) / 100;
                 $descParcela = $parcelas > 1 ? $desc . ' (' . ($i + 1) . '/' . $parcelas . ')' : $desc;
-                $s->execute([$fornecedor, $descParcela, $categoria, number_format($valorParcela, 2, '.', ''), $emissao, $dataParcela->format('Y-m-d'), $obs, $_SESSION['user']['id'], $grupoParcelamento, $i + 1, $parcelas, $periodicidade, $intervaloDias, $modoPagamento]);
+                $s->execute([$fornecedor, $descParcela, $categoria, number_format($valorParcela, 2, '.', ''), $emissao, $dataParcela->format('Y-m-d'), $obs, $_SESSION['user']['id'], $grupoParcelamento, $i + 1, $parcelas, $periodicidade, $intervaloDias, $modoPagamento, $cartaoId]);
             }
             $this->pdo->commit();
             $msgExtra = $parcelas > 1
@@ -127,6 +129,76 @@ class ContasPagarController extends Controller
         flash($status === 'pago'
             ? 'Conta quitada com sucesso.'
             : $tipos[$tipo] . ' de ' . money($valorPagoAgora) . ' registrado. Ainda falta pagar ' . money($falta) . '.');
+        go('contas_pagar');
+    }
+
+    public function pagarLote(): void
+    {
+        $this->requireRole(['admin']);
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])))));
+        if (!$ids) {
+            throw new RuntimeException('Selecione pelo menos uma conta para dar baixa.');
+        }
+
+        $dataPag = trim((string)($_POST['data_pagamento'] ?? ''));
+        $dt = DateTime::createFromFormat('Y-m-d', $dataPag);
+        if (!$dt || $dt->format('Y-m-d') !== $dataPag) {
+            $dataPag = date('Y-m-d');
+        }
+        $registrarCaixa = !empty($_POST['registrar_caixa']);
+        $formas = ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'boleto', 'transferencia', 'debito_automatico', 'cheque', 'outro'];
+        $formaInput = (string)($_POST['forma'] ?? '');
+        $formaFixa = in_array($formaInput, $formas, true) ? $formaInput : null;
+        $obs = mb_substr(trim((string)($_POST['observacao'] ?? '')), 0, 255) ?: 'Baixa em lote';
+
+        $temHist = ensure_pagamentos_conta_pagar($this->pdo);
+        $this->pdo->beginTransaction();
+
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $st = $this->pdo->prepare("SELECT * FROM contas_pagar WHERE id IN ($in) AND status IN ('pendente','parcial') FOR UPDATE");
+        $st->execute($ids);
+        $contas = $st->fetchAll();
+
+        $upd = $this->pdo->prepare("UPDATE contas_pagar SET valor_pago=valor, status='pago', data_pagamento=? WHERE id=?");
+        $cx = $this->pdo->prepare('INSERT INTO movimentacoes_caixa(tipo,descricao,categoria,valor,data_movimento,usuario_id) VALUES(?,?,?,?,?,?)');
+        $hist = $temHist
+            ? $this->pdo->prepare('INSERT INTO contas_pagar_pagamentos(conta_id,valor,data_pagamento,tipo,forma,observacao,caixa_id,usuario_id) VALUES(?,?,?,?,?,?,?,?)')
+            : null;
+
+        $qtd = 0;
+        $total = 0.0;
+        $uid = $this->userId();
+
+        foreach ($contas as $c) {
+            $cid = (int)$c['id'];
+            $falta = round((float)$c['valor'] - (float)$c['valor_pago'], 2);
+            if ($falta <= 0) {
+                continue;
+            }
+            $upd->execute([$dataPag, $cid]);
+
+            $caixaId = null;
+            if ($registrarCaixa) {
+                $descCaixa = 'Pagamento: ' . $c['descricao'] . ($c['fornecedor'] ? ' — ' . $c['fornecedor'] : '');
+                $cx->execute(['saida', mb_substr($descCaixa, 0, 200), $c['categoria'] ?: 'Contas a pagar', $falta, $dataPag, $uid]);
+                $caixaId = (int)$this->pdo->lastInsertId();
+            }
+
+            if ($hist) {
+                $formaConta = $formaFixa ?? ($c['modo_pagamento'] ?: null);
+                $hist->execute([$cid, $falta, $dataPag, 'pagamento', $formaConta, $obs, $caixaId, $uid]);
+            }
+
+            $qtd++;
+            $total += $falta;
+        }
+
+        $this->pdo->commit();
+        if ($qtd === 0) {
+            flash('Nenhuma conta em aberto foi encontrada entre as selecionadas.', 'warning');
+        } else {
+            flash($qtd . ' conta(s) quitada(s) em lote (total: ' . money($total) . ').');
+        }
         go('contas_pagar');
     }
 
@@ -228,10 +300,27 @@ class ContasPagarController extends Controller
         }
 
 
+        ensure_cartoes_credito($this->pdo);
+        $cartaoFiltroRaw = trim((string)($_GET['cartao_id'] ?? ''));
+        $cartaoFiltro = $cartaoFiltroRaw === 'todos_cartoes' ? -1 : ((int)$cartaoFiltroRaw > 0 ? (int)$cartaoFiltroRaw : null);
+
         require_once __DIR__ . '/../models/ContaPagar.php';
         $model = new ContaPagar($this->pdo);
-        $rows = $model->listar($filtro, $filtroAno, $filtroMes, $filtroDe, $filtroAte);
+        $rows = $model->listar($filtro, $filtroAno, $filtroMes, $filtroDe, $filtroAte, $cartaoFiltro);
         $resumo = $model->resumo($filtroAno, $filtroMes, $filtroDe, $filtroAte);
+        $cartoesCredito = $this->pdo->query('SELECT id, nome, ultimos_digitos, ativo FROM cartoes_credito ORDER BY ativo DESC, nome ASC')->fetchAll();
+        $anosDisponiveis = array_map('intval', $this->pdo->query("
+            SELECT DISTINCT y FROM (
+                SELECT YEAR(data_vencimento) y FROM contas_pagar WHERE data_vencimento IS NOT NULL
+                UNION
+                SELECT YEAR(data_pagamento) y FROM contas_pagar WHERE data_pagamento IS NOT NULL
+            ) t WHERE y IS NOT NULL ORDER BY y DESC
+        ")->fetchAll(PDO::FETCH_COLUMN));
+        if (!$anosDisponiveis) $anosDisponiveis = [(int)date('Y')];
+        if ($filtroAno && !in_array((int)$filtroAno, $anosDisponiveis, true)) {
+            $anosDisponiveis[] = (int)$filtroAno;
+            rsort($anosDisponiveis);
+        }
 
         // Histórico de pagamentos / vales de cada conta listada
         $historico = [];

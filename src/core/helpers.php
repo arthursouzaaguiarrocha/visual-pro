@@ -307,3 +307,84 @@ function ensure_pagamentos_conta_pagar(PDO $pdo): bool
         return $ok = false;
     }
 }
+
+/**
+ * Histórico de recebimentos das contas a receber (recebimento parcial, sinal, adiantamento).
+ */
+function ensure_pagamentos_conta_receber(PDO $pdo): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS contas_receber_pagamentos (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            conta_id INT UNSIGNED NOT NULL,
+            valor DECIMAL(12,2) NOT NULL,
+            data_pagamento DATE NOT NULL,
+            tipo VARCHAR(20) NOT NULL DEFAULT 'recebimento',
+            forma VARCHAR(30) NULL,
+            observacao VARCHAR(255) NULL,
+            caixa_id INT UNSIGNED NULL,
+            usuario_id INT UNSIGNED NULL,
+            criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_conta (conta_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        return $ok = true;
+    } catch (Throwable $e) {
+        error_log('[Visual Pro] histórico de recebimentos indisponível: ' . $e->getMessage());
+        return $ok = false;
+    }
+}
+
+/**
+ * Tabelas de cartões de crédito, compras parceladas e vínculo de fatura mensal em contas_pagar.
+ */
+function ensure_cartoes_credito(PDO $pdo): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS cartoes_credito (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            nome VARCHAR(100) NOT NULL,
+            bandeira VARCHAR(40) NULL,
+            ultimos_digitos VARCHAR(4) NULL,
+            limite DECIMAL(12,2) NOT NULL DEFAULT 0,
+            dia_fechamento TINYINT UNSIGNED NOT NULL DEFAULT 10,
+            dia_vencimento TINYINT UNSIGNED NOT NULL DEFAULT 17,
+            ativo TINYINT(1) NOT NULL DEFAULT 1,
+            criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS cartoes_lancamentos (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            cartao_id INT UNSIGNED NOT NULL,
+            descricao VARCHAR(200) NOT NULL,
+            valor_total DECIMAL(12,2) NOT NULL,
+            parcelas SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+            parcelas_pagas SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+            data_compra DATE NOT NULL,
+            primeira_competencia CHAR(7) NULL,
+            observacoes VARCHAR(255) NULL,
+            usuario_id INT UNSIGNED NULL,
+            criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_cartao (cartao_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        if (!$pdo->query("SHOW COLUMNS FROM cartoes_lancamentos LIKE 'primeira_competencia'")->fetch()) {
+            $pdo->exec('ALTER TABLE cartoes_lancamentos ADD COLUMN primeira_competencia CHAR(7) NULL AFTER data_compra');
+        }
+
+        if (!$pdo->query("SHOW COLUMNS FROM contas_pagar LIKE 'cartao_id'")->fetch()) {
+            $pdo->exec('ALTER TABLE contas_pagar ADD COLUMN cartao_id INT UNSIGNED NULL AFTER modo_pagamento');
+        }
+        if (!$pdo->query("SHOW COLUMNS FROM contas_pagar LIKE 'fatura_competencia'")->fetch()) {
+            $pdo->exec('ALTER TABLE contas_pagar ADD COLUMN fatura_competencia CHAR(7) NULL AFTER cartao_id');
+        }
+
+        return $ok = true;
+    } catch (Throwable $e) {
+        error_log('[Visual Pro] cartões de crédito indisponível: ' . $e->getMessage());
+        return $ok = false;
+    }
+}

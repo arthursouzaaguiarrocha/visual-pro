@@ -41,6 +41,7 @@ foreach ([
     'ContasPagarController',
     'UsuariosController',
     'VendasController',
+    'CartoesController',
 ] as $ctrl) {
     require_once __DIR__ . '/../controllers/' . $ctrl . '.php';
 }
@@ -93,13 +94,20 @@ $router
     ->action('conta_receber_update', ContasReceberController::class, 'update')
     ->action('conta_receber_delete', ContasReceberController::class, 'delete')
     ->action('conta_receber_pagar', ContasReceberController::class, 'pagar')
+    ->action('conta_receber_estornar', ContasReceberController::class, 'estornar')
+    ->action('conta_receber_pagar_lote', ContasReceberController::class, 'pagarLote')
     ->action('conta_receber_cancelar', ContasReceberController::class, 'cancelar')
     ->action('conta_pagar_save', ContasPagarController::class, 'save')
     ->action('conta_pagar_update', ContasPagarController::class, 'update')
     ->action('conta_pagar_delete', ContasPagarController::class, 'delete')
     ->action('conta_pagar_pagar', ContasPagarController::class, 'pagar')
+    ->action('conta_pagar_pagar_lote', ContasPagarController::class, 'pagarLote')
     ->action('conta_pagar_estornar', ContasPagarController::class, 'estornar')
-    ->action('conta_pagar_cancelar', ContasPagarController::class, 'cancelar');
+    ->action('conta_pagar_cancelar', ContasPagarController::class, 'cancelar')
+    ->action('cartao_save', CartoesController::class, 'cartaoSave')
+    ->action('cartao_delete', CartoesController::class, 'cartaoDelete')
+    ->action('cartao_lanc_save', CartoesController::class, 'lancamentoSave')
+    ->action('cartao_lanc_delete', CartoesController::class, 'lancamentoDelete');
 
 // --- GET pages ---
 $router
@@ -114,6 +122,7 @@ $router
     ->page('caixa', CaixaController::class, 'index', ['admin'])
     ->page('contas_receber', ContasReceberController::class, 'index', ['admin', 'vendedor'])
     ->page('contas_pagar', ContasPagarController::class, 'index', ['admin'])
+    ->page('cartoes', CartoesController::class, 'index', ['admin'])
     ->page('usuarios', UsuariosController::class, 'index', ['admin'])
     ->page('vendas', VendasController::class, 'index', ['admin', 'vendedor']);
 

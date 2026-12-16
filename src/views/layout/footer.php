@@ -1,13 +1,42 @@
-        <footer class="text-secondary small text-center mt-4">Visual Pro · Gestão de comunicação visual</footer>
-    </main>
+                <footer class="text-secondary small text-center mt-4 pt-3 border-top">Visual Pro · Gestão de comunicação visual</footer>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
         (() => {
-            // Pesquisa independente por tabela/módulo, sem requisições ao servidor.
-            document.querySelectorAll('.table-responsive').forEach((wrap, index) => {
+            // Ponte simples para atributos data-open / data-close / data-toggle usados nos módulos
+            document.addEventListener('click', (e) => {
+                const opener = e.target.closest('[data-open]');
+                if (opener && window.bootstrap) {
+                    const target = document.querySelector(opener.getAttribute('data-open'));
+                    if (target) {
+                        e.preventDefault();
+                        bootstrap.Modal.getOrCreateInstance(target).show();
+                    }
+                    return;
+                }
+                const closer = e.target.closest('[data-close]');
+                if (closer && window.bootstrap) {
+                    const modal = closer.closest('.modal');
+                    if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide();
+                    return;
+                }
+                const toggler = e.target.closest('[data-toggle]');
+                if (toggler && window.bootstrap) {
+                    const block = document.querySelector(toggler.getAttribute('data-toggle'));
+                    if (block) bootstrap.Collapse.getOrCreateInstance(block).toggle();
+                }
+            });
+
+            // Pesquisa independente por tabela/módulo
+            const moduleInputs = [];
+            document.querySelectorAll('.table-responsive').forEach((wrap) => {
                 const table = wrap.querySelector('table');
                 if (!table || !table.tBodies.length) return;
-                if (wrap.closest('form') || wrap.closest('.modal')) return; // não injetar busca em formulários/modais
+                if (wrap.closest('form') || wrap.closest('.modal')) return;
                 const tbody = table.tBodies[0];
                 const rows = Array.from(tbody.rows);
                 if (!rows.length) return;
@@ -20,7 +49,7 @@
                 icon.innerHTML = '<i class="bi bi-search" aria-hidden="true"></i>';
                 const input = document.createElement('input');
                 input.type = 'search';
-                input.className = 'form-control module-search';
+                input.className = 'form-control form-control-sm module-search';
                 input.placeholder = 'Pesquisar neste módulo...';
                 input.setAttribute('aria-label', 'Pesquisar nesta tabela');
                 label.append(icon, input);
@@ -47,11 +76,84 @@
                 };
                 input.addEventListener('input', update);
                 update();
+                moduleInputs.push(input);
             });
-            // Modais e alertas são tratados pelo Bootstrap (bundle carregado abaixo).
+
+            const globalSearch = document.getElementById('globalSearch');
+            if (globalSearch) {
+                if (!moduleInputs.length) {
+                    globalSearch.disabled = true;
+                    globalSearch.placeholder = 'Sem registros pesquisáveis nesta tela';
+                } else {
+                    globalSearch.addEventListener('input', () => {
+                        const val = globalSearch.value;
+                        moduleInputs.forEach(inp => {
+                            inp.value = val;
+                            inp.dispatchEvent(new Event('input'));
+                        });
+                    });
+                }
+            }
+
+            // Seleção em lote (checkboxes de baixa múltipla em A pagar / A receber)
+            const loteBar = document.getElementById('loteBar');
+            const chkTodos = document.getElementById('chkLoteTodos');
+            const itemsLote = Array.from(document.querySelectorAll('.chk-lote-item'));
+            if (loteBar && itemsLote.length) {
+                const qtdEl = document.getElementById('loteQtd');
+                const totEl = document.getElementById('loteTotal');
+                const hiddenWrap = document.getElementById('loteHiddenIds');
+                const resumoModal = document.getElementById('loteModalResumo');
+                const limparBtn = document.getElementById('loteLimpar');
+
+                const fmtBRL = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+                const refreshLote = () => {
+                    const marcados = itemsLote.filter(c => c.checked);
+                    let soma = 0;
+                    if (hiddenWrap) hiddenWrap.innerHTML = '';
+                    marcados.forEach(c => {
+                        soma += parseFloat(c.dataset.saldo || '0') || 0;
+                        if (hiddenWrap) {
+                            const inp = document.createElement('input');
+                            inp.type = 'hidden';
+                            inp.name = 'ids[]';
+                            inp.value = c.value;
+                            hiddenWrap.appendChild(inp);
+                        }
+                    });
+                    if (qtdEl) qtdEl.textContent = String(marcados.length);
+                    if (totEl) totEl.textContent = fmtBRL(soma);
+                    if (resumoModal) {
+                        resumoModal.innerHTML = 'Você selecionou <strong>' + marcados.length + ' conta(s)</strong>, totalizando <strong>' + fmtBRL(soma) + '</strong>.';
+                    }
+                    loteBar.classList.toggle('d-none', marcados.length === 0);
+
+                    if (chkTodos) {
+                        const visiveis = itemsLote.filter(c => !c.closest('tr')?.hidden);
+                        chkTodos.checked = visiveis.length > 0 && visiveis.every(c => c.checked);
+                        chkTodos.indeterminate = visiveis.some(c => c.checked) && !chkTodos.checked;
+                    }
+                };
+
+                chkTodos?.addEventListener('change', () => {
+                    const marcar = chkTodos.checked;
+                    itemsLote.forEach(c => {
+                        if (!c.closest('tr')?.hidden) c.checked = marcar;
+                    });
+                    refreshLote();
+                });
+
+                itemsLote.forEach(c => c.addEventListener('change', refreshLote));
+                limparBtn?.addEventListener('click', () => {
+                    itemsLote.forEach(c => { c.checked = false; });
+                    refreshLote();
+                });
+                moduleInputs.forEach(inp => inp.addEventListener('input', refreshLote));
+                refreshLote();
+            }
         })();
     </script>
-
 
     <script>
         (function() {
@@ -73,10 +175,7 @@
             }
 
             function money(n) {
-                return n.toLocaleString('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL'
-                });
+                return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
             }
 
             function toggleIntervalo() {
@@ -134,18 +233,7 @@
     </script>
 
     <script>
-        <?php
-        // JS da interface embutido no HTML (modais, recolher, alertas): sem dependências externas.
-        $__js = __DIR__ . '/../ui.js';
-        if (is_file($__js)) {
-            readfile($__js);
-        }
-        ?>
-    </script>
-
-    <script>
         (function() {
-            // Template options from create form if available
             function productOptionsHtml() {
                 const tpl = document.querySelector('#linhaProduto select.produto-select');
                 if (tpl) return tpl.innerHTML;
@@ -171,29 +259,6 @@
                     const tbody = rm.closest('tbody');
                     if (tbody && tbody.querySelectorAll('tr').length > 1) rm.closest('tr').remove();
                 }
-            });
-        })();
-    </script>
-
-    <script>
-        (function() {
-            var body = document.body,
-                toggle = document.getElementById('menuToggle'),
-                backdrop = document.getElementById('sidebarBackdrop');
-            if (!toggle) return;
-
-            function set(open) {
-                body.classList.toggle('menu-open', open);
-                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            }
-            toggle.addEventListener('click', function() {
-                set(!body.classList.contains('menu-open'));
-            });
-            backdrop.addEventListener('click', function() {
-                set(false);
-            });
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') set(false);
             });
         })();
     </script>

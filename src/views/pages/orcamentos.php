@@ -179,124 +179,148 @@ $produtosOrc = $produtosOrc ?? [];
     }
 </style>
 
-<div class="panel mb-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-        <h5 class="fw-bold mb-0">Cadastrar cliente rapidamente</h5>
-        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#novoClienteRapido">Mostrar / ocultar</button>
-    </div>
-    <div class="collapse" id="novoClienteRapido">
-        <form method="post" class="row g-3">
-            <input type="hidden" name="action" value="cliente_save">
-            <input type="hidden" name="return_to" value="orcamentos">
-            <div class="col-md-4">
-                <label class="form-label">Nome do cliente</label>
-                <input class="form-control" name="nome" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Telefone</label>
-                <input class="form-control" name="telefone" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">E-mail</label>
-                <input class="form-control" type="email" name="email">
-            </div>
-            <div class="col-md-2 d-flex align-items-end">
-                <button class="btn btn-success w-100">Cadastrar cliente</button>
-            </div>
-        </form>
+<!-- Modal: Cadastrar cliente rapidamente -->
+<div class="modal fade" id="modalClienteRapido" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post">
+                <input type="hidden" name="action" value="cliente_save">
+                <input type="hidden" name="return_to" value="orcamentos">
+                <div class="modal-header">
+                    <h5 class="modal-title">Cadastrar cliente rapidamente</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Nome do cliente</label>
+                            <input class="form-control" name="nome" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Telefone</label>
+                            <input class="form-control" name="telefone" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">E-mail</label>
+                            <input class="form-control" type="email" name="email">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button class="btn btn-primary" type="submit">Cadastrar cliente</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
-<div class="panel mb-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0" id="tituloFormOrcamento">Novo orçamento</h5>
-        <button type="button" id="btnCancelarEdicao" class="btn btn-outline-secondary btn-sm d-none">
-            Cancelar edição
-        </button>
+<!-- Modal: Novo / Editar orçamento -->
+<div class="modal fade" id="modalOrcamento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold mb-0" id="tituloFormOrcamento">Novo orçamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-secondary">Selecione o cliente, os produtos, informe as medidas e quantidades. O servidor recalcula os valores com base no catálogo cadastrado.</p>
+
+                <form method="post" id="formOrcamento" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="orcamento_save">
+                    <input type="hidden" name="id" value="">
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0" for="buscaClienteOrc">Cliente</label>
+                                <span class="small text-secondary" id="buscaClienteCount"></span>
+                            </div>
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="search" id="buscaClienteOrc" class="form-control" placeholder="Pesquisar cliente por nome ou telefone..." autocomplete="off">
+                                <button type="button" class="btn btn-outline-secondary" id="limparBuscaCliente" title="Limpar busca">×</button>
+                            </div>
+                            <select class="form-select" name="cliente_id" id="selectClienteOrc" required>
+                                <option value="">Selecione um cliente...</option>
+                                <?php foreach ($clientes as $c):
+                                    $telCli = trim((string)($c['telefone'] ?? ''));
+                                    $searchCli = function_exists('mb_strtolower')
+                                        ? mb_strtolower($c['nome'] . ' ' . $telCli)
+                                        : strtolower($c['nome'] . ' ' . $telCli);
+                                ?>
+                                    <option value="<?= $c['id'] ?>" data-search="<?= e($searchCli) ?>"><?= e($c['nome']) ?><?= $telCli !== '' ? ' — ' . e($telCli) : '' ?></option>
+                                <?php endforeach ?>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="descOrcamento">Observações / detalhes do pedido</label>
+                            <input class="form-control" id="descOrcamento" name="descricao" placeholder="Ex.: acabamento, cor, local de instalação">
+                            <div class="art-upload mt-2 p-2">
+                                <label class="form-label fw-semibold small mb-1" for="imagemArte">Arte / imagem de referência (JPG/PNG até 5 MB)</label>
+                                <input class="form-control form-control-sm" type="file" id="imagemArte" name="imagem_arte" accept="image/jpeg,image/png">
+                                <div class="mt-2 d-none" id="previewArteWrap">
+                                    <img id="previewArte" class="art-thumb" style="width:120px;height:90px" alt="Prévia da arte selecionada">
+                                    <span class="small text-secondary ms-2">Prévia da arte</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive orc-itens-wrap">
+                        <table class="table align-middle orc-itens-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-produto">Produto / composição</th>
+                                    <th class="col-med">Larg. (m)</th>
+                                    <th class="col-med">Alt. (m)</th>
+                                    <th class="col-med">Esp. (m)</th>
+                                    <th class="col-qtd">Qtd</th>
+                                    <th class="col-money">Custo / base</th>
+                                    <th class="col-money">Total</th>
+                                    <th class="col-del"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="linhasProdutos"></tbody>
+                        </table>
+                    </div>
+
+                    <button class="btn btn-outline-success btn-sm mt-2" type="button" id="adicionarProduto">+ Adicionar produto</button>
+
+                    <div class="orc-totais-box mt-4">
+                        <div class="orc-totais-grid">
+                            <div class="orc-totais-item">
+                                <span class="orc-totais-label">Subtotal</span>
+                                <span class="orc-totais-value" id="subtotalOrcamento">R$ 0,00</span>
+                            </div>
+                            <div class="orc-totais-item">
+                                <label class="orc-totais-label" for="descontoValor">Desconto</label>
+                                <div class="input-group input-group-sm orc-desconto-group">
+                                    <select class="form-select" name="desconto_tipo" id="descontoTipo" title="Tipo de desconto">
+                                        <option value="valor">R$</option>
+                                        <option value="percentual">%</option>
+                                    </select>
+                                    <input class="form-control" type="text" inputmode="decimal" name="desconto_valor" id="descontoValor" value="0" placeholder="0" autocomplete="off" title="Valor do desconto">
+                                </div>
+                            </div>
+                            <div class="orc-totais-item orc-totais-final">
+                                <label class="orc-totais-label" for="valorFinal">Valor final <span class="text-muted fw-normal">(editável)</span></label>
+                                <div class="input-group orc-valor-final-group">
+                                    <span class="input-group-text">R$</span>
+                                    <input class="form-control fw-bold" type="text" inputmode="decimal" name="valor_final" id="valorFinal" value="0,00" autocomplete="off" title="Você pode alterar o valor final manualmente">
+                                </div>
+                            </div>
+                            <div class="orc-totais-actions d-flex gap-2">
+                                <button type="button" id="btnCancelarEdicao" class="btn btn-outline-secondary d-none">Cancelar</button>
+                                <button class="btn btn-primary w-100" id="btnSalvarOrcamento" type="submit">Salvar orçamento</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
-
-    <p class="small text-secondary">Selecione os produtos, informe as medidas e quantidades. O servidor recalcula os valores com base no catálogo cadastrado.</p>
-
-    <form method="post" id="formOrcamento" enctype="multipart/form-data">
-        <input type="hidden" name="action" value="orcamento_save">
-        <input type="hidden" name="id" value="">
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-5">
-                <label class="form-label">Cliente</label>
-                <select class="form-select" name="cliente_id" required>
-                    <option value="">Selecione um cliente...</option>
-                    <?php foreach ($clientes as $c): ?>
-                        <option value="<?= $c['id'] ?>"><?= e($c['nome']) ?></option>
-                    <?php endforeach ?>
-                </select>
-            </div>
-            <div class="col-md-7">
-                <label class="form-label">Observações / detalhes do pedido</label>
-                <input class="form-control" name="descricao" placeholder="Ex.: acabamento, cor, local de instalação">
-            </div>
-            <div class="col-12">
-                <div class="art-upload">
-                    <label class="form-label fw-semibold" for="imagemArte">Arte / imagem de referência do serviço</label>
-                    <input class="form-control" type="file" id="imagemArte" name="imagem_arte" accept="image/jpeg,image/png">
-                    <div class="form-text">JPG ou PNG · até 5 MB. A imagem ajuda a equipe a identificar a arte que será produzida.</div>
-                    <div class="mt-3 d-none" id="previewArteWrap">
-                        <img id="previewArte" class="art-thumb" style="width:160px;height:120px" alt="Prévia da arte selecionada">
-                        <span class="small text-secondary ms-2">Prévia da arte</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="table-responsive orc-itens-wrap">
-            <table class="table align-middle orc-itens-table">
-                <thead>
-                    <tr>
-                        <th class="col-produto">Produto / composição</th>
-                        <th class="col-med">Larg. (m)</th>
-                        <th class="col-med">Alt. (m)</th>
-                        <th class="col-med">Esp. (m)</th>
-                        <th class="col-qtd">Qtd</th>
-                        <th class="col-money">Custo / base</th>
-                        <th class="col-money">Total</th>
-                        <th class="col-del"></th>
-                    </tr>
-                </thead>
-                <tbody id="linhasProdutos"></tbody>
-            </table>
-        </div>
-
-        <button class="btn btn-outline-success btn-sm mt-2" type="button" id="adicionarProduto">+ Adicionar produto</button>
-
-        <div class="orc-totais-box mt-4">
-            <div class="orc-totais-grid">
-                <div class="orc-totais-item">
-                    <span class="orc-totais-label">Subtotal</span>
-                    <span class="orc-totais-value" id="subtotalOrcamento">R$ 0,00</span>
-                </div>
-                <div class="orc-totais-item">
-                    <label class="orc-totais-label" for="descontoValor">Desconto</label>
-                    <div class="input-group input-group-sm orc-desconto-group">
-                        <select class="form-select" name="desconto_tipo" id="descontoTipo" title="Tipo de desconto">
-                            <option value="valor">R$</option>
-                            <option value="percentual">%</option>
-                        </select>
-                        <input class="form-control" type="text" inputmode="decimal" name="desconto_valor" id="descontoValor" value="0" placeholder="0" autocomplete="off" title="Valor do desconto">
-                    </div>
-                </div>
-                <div class="orc-totais-item orc-totais-final">
-                    <label class="orc-totais-label" for="valorFinal">Valor final <span class="text-muted fw-normal">(editável)</span></label>
-                    <div class="input-group orc-valor-final-group">
-                        <span class="input-group-text">R$</span>
-                        <input class="form-control fw-bold" type="text" inputmode="decimal" name="valor_final" id="valorFinal" value="0,00" autocomplete="off" title="Você pode alterar o valor final manualmente">
-                    </div>
-                </div>
-                <div class="orc-totais-actions">
-                    <button class="btn btn-success btn-lg w-100" id="btnSalvarOrcamento" type="submit">Salvar orçamento</button>
-                </div>
-            </div>
-        </div>
-    </form>
+</div>
 
     <template id="linhaProduto">
         <tr>
@@ -346,12 +370,21 @@ $produtosOrc = $produtosOrc ?? [];
             </td>
         </tr>
     </template>
-</div>
 
 <div class="panel">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Orçamentos registrados</h5>
-        <span class="text-secondary small"><?= count($rows) ?> registro(s)</span>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <h5 class="fw-bold mb-0">Orçamentos registrados</h5>
+            <span class="text-secondary small"><?= count($rows) ?> registro(s)</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalClienteRapido">
+                <i class="bi bi-person-plus me-1"></i> Cliente rápido
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnNovoOrcamento">
+                <i class="bi bi-plus-lg me-1"></i> Novo orçamento
+            </button>
+        </div>
     </div>
     <div class="table-responsive">
         <table class="table orc-lista-table table-hover align-middle">
@@ -428,7 +461,22 @@ $produtosOrc = $produtosOrc ?? [];
                                     </button>
                                 <?php endif ?>
 
-                                <form method="post" class="d-flex gap-1 align-items-center">
+                                <?php if ($r['status'] === 'pendente'): ?>
+                                    <button type="button"
+                                        class="btn btn-sm btn-success btn-aprovar-orc"
+                                        title="Aprovar com condição de pagamento"
+                                        data-id="<?= (int)$r['id'] ?>"
+                                        data-cliente="<?= e($r['cliente']) ?>"
+                                        data-valor="<?= e(number_format((float)$r['valor'], 2, '.', '')) ?>">
+                                        <i class="bi bi-check-lg"></i> Aprovar
+                                    </button>
+                                <?php endif ?>
+
+                                <form method="post" class="d-flex gap-1 align-items-center form-status-orc"
+                                    data-status-atual="<?= e($r['status']) ?>"
+                                    data-id="<?= (int)$r['id'] ?>"
+                                    data-cliente="<?= e($r['cliente']) ?>"
+                                    data-valor="<?= e(number_format((float)$r['valor'], 2, '.', '')) ?>">
                                     <input type="hidden" name="action" value="orcamento_status">
                                     <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                                     <select class="form-select form-select-sm" name="status" style="width:auto;min-width:110px">
@@ -886,6 +934,55 @@ $produtosOrc = $produtosOrc ?? [];
         // mostra medidas salvas no formato brasileiro (2.500 -> 2,5)
         const fmtDec = v => (v == null || v === '' || isNaN(parseFloat(v))) ? '' : String(parseFloat(v)).replace('.', ',');
 
+        const modalOrcEl = document.getElementById('modalOrcamento');
+        const buscaCliente = document.getElementById('buscaClienteOrc');
+        const buscaClienteCount = document.getElementById('buscaClienteCount');
+        const limparBuscaCliente = document.getElementById('limparBuscaCliente');
+        const btnNovoOrc = document.getElementById('btnNovoOrcamento');
+        const abrirModalOrc = () => {
+            if (modalOrcEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalOrcEl).show();
+            }
+        };
+
+        function filtrarClientes(autoSelectSingle) {
+            if (!selectCliente) return;
+            const termo = (buscaCliente ? buscaCliente.value : '').trim().toLocaleLowerCase('pt-BR');
+            let visiveis = 0;
+            let ultimoValido = '';
+            Array.from(selectCliente.options).forEach(opt => {
+                if (!opt.value) {
+                    opt.hidden = false;
+                    return;
+                }
+                const haystack = (opt.dataset.search || opt.textContent || '').toLocaleLowerCase('pt-BR');
+                const ok = !termo || haystack.includes(termo);
+                opt.hidden = !ok;
+                if (ok) {
+                    visiveis++;
+                    ultimoValido = opt.value;
+                }
+            });
+            if (buscaClienteCount) {
+                buscaClienteCount.textContent = termo ? `${visiveis} encontrado(s)` : `${selectCliente.options.length - 1} clientes`;
+            }
+            if (autoSelectSingle && visiveis === 1 && ultimoValido) {
+                selectCliente.value = ultimoValido;
+            }
+        }
+
+        if (buscaCliente) {
+            buscaCliente.addEventListener('input', () => filtrarClientes(true));
+            filtrarClientes(false);
+        }
+        if (limparBuscaCliente && buscaCliente) {
+            limparBuscaCliente.addEventListener('click', () => {
+                buscaCliente.value = '';
+                filtrarClientes(false);
+                buscaCliente.focus();
+            });
+        }
+
         function modoNovo() {
             form.reset();
             inputAction.value = 'orcamento_save';
@@ -893,6 +990,8 @@ $produtosOrc = $produtosOrc ?? [];
             titulo.textContent = 'Novo orçamento';
             btnSalvar.textContent = 'Salvar orçamento';
             btnCancelar.classList.add('d-none');
+            if (buscaCliente) buscaCliente.value = '';
+            filtrarClientes(false);
 
             const dt = document.getElementById('descontoTipo');
             const dv = document.getElementById('descontoValor');
@@ -920,6 +1019,8 @@ $produtosOrc = $produtosOrc ?? [];
             btnSalvar.textContent = 'Salvar alterações';
             btnCancelar.classList.remove('d-none');
 
+            if (buscaCliente) buscaCliente.value = '';
+            filtrarClientes(false);
             selectCliente.value = orc.cliente_id;
             inputDescricao.value = orc.descricao || '';
 
@@ -987,11 +1088,14 @@ $produtosOrc = $produtosOrc ?? [];
                 vf.value = String(Number(orc.valor).toFixed(2)).replace('.', ',');
             }
 
-            form.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
+            abrirModalOrc();
         }
+
+        btnNovoOrc?.addEventListener('click', () => {
+            modoNovo();
+            abrirModalOrc();
+            setTimeout(() => buscaCliente?.focus(), 200);
+        });
 
         // Botões de editar
         document.querySelectorAll('.btn-editar-orc').forEach(btn => {
@@ -1004,6 +1108,9 @@ $produtosOrc = $produtosOrc ?? [];
         btnCancelar?.addEventListener('click', () => {
             if (confirm('Deseja cancelar a edição? As alterações não salvas serão perdidas.')) {
                 modoNovo();
+                if (modalOrcEl && window.bootstrap) {
+                    bootstrap.Modal.getOrCreateInstance(modalOrcEl).hide();
+                }
             }
         });
     })();
@@ -1156,5 +1263,176 @@ $produtosOrc = $produtosOrc ?? [];
                 if (erro) erro.classList.add('d-none');
             });
         }
+    })();
+</script>
+
+<!-- Modal: Condição de pagamento ao aprovar orçamento -->
+<div class="modal fade" id="modalAprovarOrcamento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="formAprovarOrcamento">
+                <input type="hidden" name="action" value="orcamento_status">
+                <input type="hidden" name="status" value="aprovado">
+                <input type="hidden" name="id" id="aprovOrcId" value="">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Aprovar orçamento e condição de pagamento</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-3 rounded-3 bg-light border mb-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold" id="aprovOrcTitulo">Orçamento</div>
+                            <div class="small text-secondary" id="aprovOrcCliente"></div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-secondary">Valor total</div>
+                            <div class="fs-5 fw-bold text-primary" id="aprovOrcValorTxt">R$ 0,00</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label mb-0" for="aprovSinal">Sinal / Entrada (R$)</label>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary btn-sinal-pct" data-pct="0">0%</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sinal-pct" data-pct="30">30%</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sinal-pct" data-pct="50">50%</button>
+                                <button type="button" class="btn btn-outline-primary btn-sinal-pct" data-pct="100">À vista</button>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-6">
+                                <input class="form-control" type="number" min="0" step="0.01" name="sinal" id="aprovSinal" value="0.00">
+                            </div>
+                            <div class="col-6">
+                                <input class="form-control" type="date" name="data_sinal" id="aprovDataSinal" value="<?= date('Y-m-d') ?>" title="Data do recebimento do sinal">
+                            </div>
+                        </div>
+                        <div class="form-check mt-2" id="aprovCaixaWrap">
+                            <input class="form-check-input" type="checkbox" name="registrar_caixa_sinal" value="1" id="aprovRegistrarCaixa" checked>
+                            <label class="form-check-label small" for="aprovRegistrarCaixa">Lançar entrada do sinal no Caixa imediatamente</label>
+                        </div>
+                    </div>
+
+                    <div id="aprovRestanteWrap" class="border-top pt-3">
+                        <div class="row g-2">
+                            <div class="col-4">
+                                <label class="form-label" for="aprovParcelas">Parcelas restante</label>
+                                <input class="form-control" type="number" min="1" max="36" name="parcelas" id="aprovParcelas" value="1" required>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label" for="aprovPrimeiroVenc">1º vencimento</label>
+                                <input class="form-control" type="date" name="primeiro_vencimento" id="aprovPrimeiroVenc" value="<?= date('Y-m-d', strtotime('+30 days')) ?>" required>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label" for="aprovPeriodicidade">Periodicidade</label>
+                                <select class="form-select" name="periodicidade" id="aprovPeriodicidade">
+                                    <option value="mensal" selected>Mensal</option>
+                                    <option value="dias">A cada X dias</option>
+                                </select>
+                            </div>
+                            <div class="col-12 d-none" id="aprovDiasWrap">
+                                <label class="form-label" for="aprovIntervaloDias">Intervalo em dias</label>
+                                <input class="form-control" type="number" min="1" max="365" name="intervalo_dias" id="aprovIntervaloDias" value="30">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info small mt-3 mb-0" id="aprovResumo"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check2-circle me-1"></i> Confirmar aprovação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const modalEl = document.getElementById('modalAprovarOrcamento');
+        const idEl = document.getElementById('aprovOrcId');
+        const titEl = document.getElementById('aprovOrcTitulo');
+        const cliEl = document.getElementById('aprovOrcCliente');
+        const valTxtEl = document.getElementById('aprovOrcValorTxt');
+        const sinalEl = document.getElementById('aprovSinal');
+        const caixaWrap = document.getElementById('aprovCaixaWrap');
+        const restWrap = document.getElementById('aprovRestanteWrap');
+        const parcEl = document.getElementById('aprovParcelas');
+        const vencEl = document.getElementById('aprovPrimeiroVenc');
+        const perEl = document.getElementById('aprovPeriodicidade');
+        const diasWrap = document.getElementById('aprovDiasWrap');
+        const resumoEl = document.getElementById('aprovResumo');
+        let valorAtual = 0;
+
+        const fmtBRL = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        function atualizarResumo() {
+            let sinal = Math.max(0, parseFloat(sinalEl?.value || '0') || 0);
+            if (sinal > valorAtual) {
+                sinal = valorAtual;
+            }
+            const restante = Math.max(0, Math.round((valorAtual - sinal) * 100) / 100);
+            const parc = Math.max(1, Math.min(36, parseInt(parcEl?.value || '1', 10) || 1));
+
+            if (caixaWrap) caixaWrap.classList.toggle('d-none', sinal <= 0);
+            if (restWrap) restWrap.classList.toggle('d-none', restante <= 0.009);
+            if (diasWrap && perEl) diasWrap.classList.toggle('d-none', perEl.value !== 'dias');
+
+            if (!resumoEl) return;
+            const partes = ['OS gerada na Produção'];
+            if (sinal > 0) partes.push('sinal de ' + fmtBRL(sinal) + ' (quitado)');
+            if (restante > 0.009) {
+                partes.push(parc + 'x de ' + fmtBRL(restante / parc) + ' em Contas a receber');
+            }
+            resumoEl.innerHTML = '<strong>Resumo:</strong> ' + partes.join(' · ') + '.';
+        }
+
+        function abrirAprovacao(id, cliente, valor) {
+            valorAtual = parseFloat(valor || '0') || 0;
+            if (idEl) idEl.value = id;
+            if (titEl) titEl.textContent = 'Orçamento #' + String(id).padStart(5, '0');
+            if (cliEl) cliEl.textContent = cliente || '';
+            if (valTxtEl) valTxtEl.textContent = fmtBRL(valorAtual);
+            if (sinalEl) sinalEl.value = '0.00';
+            if (parcEl) parcEl.value = '1';
+            atualizarResumo();
+            if (modalEl && window.bootstrap) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        document.querySelectorAll('.btn-aprovar-orc').forEach(btn => {
+            btn.addEventListener('click', () => {
+                abrirAprovacao(btn.dataset.id, btn.dataset.cliente, btn.dataset.valor);
+            });
+        });
+
+        document.querySelectorAll('.form-status-orc').forEach(frm => {
+            frm.addEventListener('submit', (e) => {
+                const sel = frm.querySelector('select[name="status"]');
+                if (frm.dataset.statusAtual === 'pendente' && sel && sel.value === 'aprovado') {
+                    e.preventDefault();
+                    abrirAprovacao(frm.dataset.id, frm.dataset.cliente, frm.dataset.valor);
+                }
+            });
+        });
+
+        document.querySelectorAll('.btn-sinal-pct').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pct = parseFloat(btn.dataset.pct || '0') || 0;
+                if (sinalEl) {
+                    sinalEl.value = ((valorAtual * pct) / 100).toFixed(2);
+                    atualizarResumo();
+                }
+            });
+        });
+
+        [sinalEl, parcEl, vencEl, perEl].forEach(el => {
+            if (!el) return;
+            el.addEventListener('input', atualizarResumo);
+            el.addEventListener('change', atualizarResumo);
+        });
     })();
 </script>

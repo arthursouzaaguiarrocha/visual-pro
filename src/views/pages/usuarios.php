@@ -1,21 +1,11 @@
 <?php $meuId = (int)($_SESSION['user']['id'] ?? 0); ?>
-<div class="panel mb-4">
-    <h5 class="fw-bold">Criar usuário</h5>
-    <form method="post" class="row g-3"><input type="hidden" name="action" value="user_save">
-        <div class="col-md-3"><label class="form-label">Nome</label><input class="form-control" name="nome" required></div>
-        <div class="col-md-3"><label class="form-label">E-mail</label><input class="form-control" type="email" name="email" required></div>
-        <div class="col-md-3"><label class="form-label">Senha inicial</label><input class="form-control" type="password" name="senha" minlength="8" required autocomplete="new-password"></div>
-        <div class="col-md-2"><label class="form-label">Perfil</label><select class="form-select" name="perfil">
-                <option value="vendedor">Vendedor</option>
-                <option value="producao">Produção</option>
-                <option value="admin">Administrador</option>
-            </select></div>
-        <div class="col-md-1 d-flex align-items-end"><button class="btn btn-success">Criar</button></div>
-    </form>
-</div>
-
 <div class="panel">
-    <h5 class="fw-bold">Usuários do sistema</h5>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0">Usuários do sistema</h5>
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovoUsuario">
+            <i class="bi bi-plus-lg me-1"></i> Criar usuário
+        </button>
+    </div>
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>
@@ -56,6 +46,36 @@
                 <?php endforeach ?>
             </tbody>
         </table>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNovoUsuario" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post">
+                <input type="hidden" name="action" value="user_save">
+                <div class="modal-header">
+                    <h5 class="modal-title">Criar usuário</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12"><label class="form-label">Nome</label><input class="form-control" name="nome" required></div>
+                        <div class="col-12"><label class="form-label">E-mail</label><input class="form-control" type="email" name="email" required></div>
+                        <div class="col-md-6"><label class="form-label">Senha inicial</label><input class="form-control" type="password" name="senha" minlength="8" required autocomplete="new-password"></div>
+                        <div class="col-md-6"><label class="form-label">Perfil</label><select class="form-select" name="perfil">
+                                <option value="vendedor">Vendedor</option>
+                                <option value="producao">Produção</option>
+                                <option value="admin">Administrador</option>
+                            </select></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button class="btn btn-primary" type="submit">Criar</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
