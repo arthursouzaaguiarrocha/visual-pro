@@ -20,7 +20,12 @@ $filtroMes = $usarPeriodo ? '' : (string)$mes;
 $filtroDe = $de;
 $filtroAte = $ate;
 $anosDisponiveis = $vendasAnos;
-require __DIR__ . '/../partials/filtro_periodo.php';
+$__filtroPartial = __DIR__ . '/../partials/filtro_periodo.php';
+if (is_file($__filtroPartial)) {
+    require $__filtroPartial;
+} else {
+    echo '<div class="alert alert-warning">Filtro de período indisponível: envie o arquivo <code>src/views/partials/filtro_periodo.php</code> para o servidor.</div>';
+}
 ?>
 
             <div class="row g-3 mb-4">

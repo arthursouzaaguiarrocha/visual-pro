@@ -259,13 +259,18 @@ class ContasReceberController extends Controller
         $model = new ContaReceber($this->pdo);
         $rows = $model->listar($filtro, $filtroAno, $filtroMes, $filtroDe, $filtroAte);
         $resumo = $model->resumo($filtroAno, $filtroMes, $filtroDe, $filtroAte);
-        $anosDisponiveis = array_map('intval', $this->pdo->query("
-            SELECT DISTINCT y FROM (
-                SELECT YEAR(data_vencimento) y FROM contas_receber WHERE data_vencimento IS NOT NULL
-                UNION
-                SELECT YEAR(data_pagamento) y FROM contas_receber WHERE data_pagamento IS NOT NULL
-            ) t WHERE y IS NOT NULL ORDER BY y DESC
-        ")->fetchAll(PDO::FETCH_COLUMN));
+        try {
+            $anosDisponiveis = array_map('intval', $this->pdo->query("
+                SELECT DISTINCT y FROM (
+                    SELECT YEAR(data_vencimento) y FROM contas_receber WHERE data_vencimento IS NOT NULL
+                    UNION
+                    SELECT YEAR(data_pagamento) y FROM contas_receber WHERE data_pagamento IS NOT NULL
+                ) t WHERE y IS NOT NULL AND y > 1900 ORDER BY y DESC
+            ")->fetchAll(PDO::FETCH_COLUMN));
+        } catch (Throwable $e) {
+            error_log('[Visual Pro] anosDisponiveis contas_receber: ' . $e->getMessage());
+            $anosDisponiveis = [];
+        }
         if (!$anosDisponiveis) $anosDisponiveis = [(int)date('Y')];
         if ($filtroAno && !in_array((int)$filtroAno, $anosDisponiveis, true)) {
             $anosDisponiveis[] = (int)$filtroAno;
@@ -274,7 +279,7 @@ class ContasReceberController extends Controller
         $clientes = $this->pdo->query('SELECT id,nome FROM clientes ORDER BY nome')->fetchAll();
 
         $historico = [];
-        if ($rows && ensure_pagamentos_conta_receber($this->pdo)) {
+        if ($rows && function_exists('ensure_pagamentos_conta_receber') && ensure_pagamentos_conta_receber($this->pdo)) {
             $ids = array_map(static fn($r) => (int)$r['id'], $rows);
             $in = implode(',', array_fill(0, count($ids), '?'));
             $q = $this->pdo->prepare("SELECT * FROM contas_receber_pagamentos WHERE conta_id IN ($in) ORDER BY data_pagamento ASC, id ASC");

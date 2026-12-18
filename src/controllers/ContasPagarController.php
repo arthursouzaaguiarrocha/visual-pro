@@ -300,22 +300,29 @@ class ContasPagarController extends Controller
         }
 
 
-        ensure_cartoes_credito($this->pdo);
+        $temCartoes = function_exists('ensure_cartoes_credito') && ensure_cartoes_credito($this->pdo);
         $cartaoFiltroRaw = trim((string)($_GET['cartao_id'] ?? ''));
         $cartaoFiltro = $cartaoFiltroRaw === 'todos_cartoes' ? -1 : ((int)$cartaoFiltroRaw > 0 ? (int)$cartaoFiltroRaw : null);
 
         require_once __DIR__ . '/../models/ContaPagar.php';
         $model = new ContaPagar($this->pdo);
-        $rows = $model->listar($filtro, $filtroAno, $filtroMes, $filtroDe, $filtroAte, $cartaoFiltro);
+        $rows = $model->listar($filtro, $filtroAno, $filtroMes, $filtroDe, $filtroAte, $temCartoes ? $cartaoFiltro : null);
         $resumo = $model->resumo($filtroAno, $filtroMes, $filtroDe, $filtroAte);
-        $cartoesCredito = $this->pdo->query('SELECT id, nome, ultimos_digitos, ativo FROM cartoes_credito ORDER BY ativo DESC, nome ASC')->fetchAll();
-        $anosDisponiveis = array_map('intval', $this->pdo->query("
-            SELECT DISTINCT y FROM (
-                SELECT YEAR(data_vencimento) y FROM contas_pagar WHERE data_vencimento IS NOT NULL
-                UNION
-                SELECT YEAR(data_pagamento) y FROM contas_pagar WHERE data_pagamento IS NOT NULL
-            ) t WHERE y IS NOT NULL ORDER BY y DESC
-        ")->fetchAll(PDO::FETCH_COLUMN));
+        $cartoesCredito = $temCartoes
+            ? $this->pdo->query('SELECT id, nome, ultimos_digitos, ativo FROM cartoes_credito ORDER BY ativo DESC, nome ASC')->fetchAll()
+            : [];
+        try {
+            $anosDisponiveis = array_map('intval', $this->pdo->query("
+                SELECT DISTINCT y FROM (
+                    SELECT YEAR(data_vencimento) y FROM contas_pagar WHERE data_vencimento IS NOT NULL
+                    UNION
+                    SELECT YEAR(data_pagamento) y FROM contas_pagar WHERE data_pagamento IS NOT NULL
+                ) t WHERE y IS NOT NULL AND y > 1900 ORDER BY y DESC
+            ")->fetchAll(PDO::FETCH_COLUMN));
+        } catch (Throwable $e) {
+            error_log('[Visual Pro] anosDisponiveis contas_pagar: ' . $e->getMessage());
+            $anosDisponiveis = [];
+        }
         if (!$anosDisponiveis) $anosDisponiveis = [(int)date('Y')];
         if ($filtroAno && !in_array((int)$filtroAno, $anosDisponiveis, true)) {
             $anosDisponiveis[] = (int)$filtroAno;

@@ -10,10 +10,10 @@ class Database
 {
     public static function connection(): PDO
     {
-        $host   = getenv('DB_HOST') ?: '127.0.0.1';
-        $dbname = getenv('DB_NAME') ?: 'visual';
-        $user   = getenv('DB_USER') ?: 'root';
-        $pass   = getenv('DB_PASS') ?: '';
+        $host   = getenv('DB_HOST') ?: 'sql309.infinityfree.com';
+        $dbname = getenv('DB_NAME') ?: 'if0_43316122_visual';
+        $user   = getenv('DB_USER') ?: 'if0_43316122';
+        $pass   = getenv('DB_PASS') ?: 'pgEiUZ4vfOrD';
 
         return new PDO(
             "mysql:host={$host};dbname={$dbname};charset=utf8mb4",

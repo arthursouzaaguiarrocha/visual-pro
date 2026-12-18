@@ -9,7 +9,12 @@ $cartoesCredito = $cartoesCredito ?? [];
 $cartaoFiltroRaw = $cartaoFiltroRaw ?? '';
 $cartaoQuery = $cartaoFiltroRaw !== '' ? '&cartao_id=' . urlencode($cartaoFiltroRaw) : '';
 $pageName = 'contas_pagar';
-require __DIR__ . '/../partials/filtro_periodo.php';
+$__filtroPartial = __DIR__ . '/../partials/filtro_periodo.php';
+if (is_file($__filtroPartial)) {
+    require $__filtroPartial;
+} else {
+    echo '<div class="alert alert-warning">Filtro de período indisponível: envie o arquivo <code>src/views/partials/filtro_periodo.php</code> para o servidor.</div>';
+}
 ?>
             <div class="row g-3 mb-4">
                 <?php foreach (

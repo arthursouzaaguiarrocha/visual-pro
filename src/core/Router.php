@@ -98,6 +98,21 @@ final class Router
         }
 
         $controller = new $class($pdo);
-        $controller->$method();
+        try {
+            $controller->$method();
+        } catch (Throwable $ex) {
+            error_log('[Visual Pro] GET ' . $page . ': ' . $ex::class . ': ' . $ex->getMessage() . ' em ' . $ex->getFile() . ':' . $ex->getLine());
+            http_response_code(500);
+            echo '<div style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:20px;border:1px solid #f5c2c7;background:#f8d7da;color:#842029;border-radius:10px;">';
+            echo '<h3 style="margin-top:0">Erro ao carregar esta página</h3>';
+            if (can(['admin'])) {
+                echo '<p><strong>Detalhe (admin):</strong> ' . e($ex->getMessage()) . '</p>';
+                echo '<p style="font-size:13px;opacity:.85">' . e(basename($ex->getFile())) . ' (linha ' . (int)$ex->getLine() . ')</p>';
+            } else {
+                echo '<p>Ocorreu um erro interno ao carregar os dados. Verifique se todos os arquivos foram enviados para o servidor.</p>';
+            }
+            echo '<p><a href="?page=dashboard">Voltar ao Dashboard</a></p></div>';
+            exit;
+        }
     }
 }
